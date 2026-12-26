@@ -1,45 +1,48 @@
-# img-kb-fit
+# Image KB Fit
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+Live site: [https://peterkuo.github.io/img-kb-fit/](https://peterkuo.github.io/img-kb-fit/) (pending initial GitHub Pages deployment)
 
-## Page views
+Public directory: [https://peterkuo.github.io/webApps/](https://peterkuo.github.io/webApps/)
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/img-kb-fit/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+A 100% local, zero-upload target-size image compressor built for forms, ID uploads, and government portals that enforce strict limits like **≤ 200 KB**, **≤ 500 KB**, or **≤ 1 MB**.
 
-## Updates and offline use
+## Features
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+- **Exact KB / MB Target Fitting**: Choose quick presets (`50 KB`, `100 KB`, `200 KB`, `500 KB`, `1 MB`, `2 MB`) or enter an exact KB cap (`5`–`20480` KB). Uses binary-search quality tuning first, then adaptive aspect-preserving downscaling only when necessary so every output stays at or under the limit with the highest possible visual quality.
+- **JPEG & WebP Output**: Exports universally compatible JPEG by default or WebP where supported by the browser (with automatic fallback and configurable transparency fill color for JPEG).
+- **Single & Batch Processing**: Drag and drop, pick multiple files, or paste images directly (`Ctrl+V` / `⌘V`). Includes a built-in, offline-generated realistic sample image to test right away.
+- **Before / After Visual Comparator**: Interactive split slider (mouse, touch, and keyboard accessible) plus a `1:1` actual-pixel toggle and crisp tabular byte/dimension/quality readouts.
+- **One-Click Download & Zero-Dependency ZIP**: Save individual compressed files or bundle the whole batch into a standard PKZIP (STORE, UTF-8 filenames, CRC-32 verified) archive completely inside the browser.
+- **Strict Safe KB Definition**: Defaults to `1 KB = 1000 B` (strict safe) so outputs pass both decimal (`1000 B`) and binary (`1024 B`) upload checks; toggle to `1024 B (KiB)` inside Help (`?`) if needed.
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+## Platform & Offline Use
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+- Works on modern mobile, tablet, and desktop browsers (iPhone/iPad Safari, Android Chrome, desktop Chromium/Firefox/Safari).
+- **Add to Home Screen**:
+  - iPhone / iPad (Safari): Share → Add to Home Screen → Add.
+  - Android (Chrome): ⋮ menu → Install or Add to Home screen.
+- **Offline HTML**: Download the self-contained single-file `offline.html` via Help (`?`) or press `Ctrl+S` / `⌘S`. It never phones home and stays pinned to its downloaded version.
+- Browser visits check for updates automatically; installed home-screen windows update only when you click **Check for updates and install** inside Help.
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
+## Languages
 
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
+Supports 18 interface languages with primary-language auto-detection and English fallback (`en`, `zh-TW`, `zh-CN`, `ja`, `ko`, `es`, `pt`, `fr`, `de`, `it`, `ru`, `tr`, `ar` RTL, `hi`, `bn`, `id`, `vi`, `th`).
 
-## Version history
+## Privacy & Limits
 
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
+- All image decoding, compression, comparison, and ZIP packaging happen strictly in browser memory. Zero files are uploaded to any server.
+- Only local UI preferences (language, target KB, output format, KB definition, JPEG fill color) are stored in `localStorage`.
+- When hosted on the official GitHub Pages origin, GoatCounter logs one anonymous page view per online load with no query parameters or image metadata. Offline HTML and local previews never send analytics.
+- Extreme targets (e.g., `5 KB` on a highly noisy photograph) may remain slightly over limit even at minimum resolution/quality; the UI labels those honestly as **Min possible**.
+- HEIC/AVIF decoding depends on the browser's built-in image decoder.
 
 ## Development
 
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
-
 ```sh
 node tools/prepare-preview.mjs
+node tools/icons.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
 
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
-
-## Author and license
-
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
-
-[MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)
+Licensed under the [MIT License](LICENSE) · by TaiOne.

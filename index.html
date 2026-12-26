@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="img-kb-fit — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Compress images locally to fit an exact KB or MB upload limit with binary-search quality and adaptive resizing. Zero uploads, works offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="img-kb-fit">
-  <meta property="og:description" content="img-kb-fit — a simple offline counter for phones, tablets and desktops.">
-  <title>img-kb-fit</title>
+  <meta property="og:title" content="Image KB Fit">
+  <meta property="og:description" content="Compress images locally to fit an exact KB or MB upload limit. Zero uploads, works offline.">
+  <title>Image KB Fit</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./compress.js"></script>
+  <script defer src="./zip.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,25 +26,181 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">img-kb-fit</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Image KB Fit</strong>
+        <span class="meta-inline" dir="ltr"><small id="version"></small> · Beta · by TaiOne</span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="card controls-card" aria-label="Target settings">
+      <div class="controls-row">
+        <div class="control-block grow">
+          <span class="field-label" data-text="targetLabel">Target max size</span>
+          <div class="preset-group" id="presetGroup" role="group" aria-label="Target presets">
+            <button type="button" class="chip" data-kb="50" dir="ltr">50 KB</button>
+            <button type="button" class="chip" data-kb="100" dir="ltr">100 KB</button>
+            <button type="button" class="chip active" data-kb="200" dir="ltr">200 KB</button>
+            <button type="button" class="chip" data-kb="500" dir="ltr">500 KB</button>
+            <button type="button" class="chip" data-kb="1024" dir="ltr">1 MB</button>
+            <button type="button" class="chip" data-kb="2048" dir="ltr">2 MB</button>
+          </div>
+        </div>
+        <div class="custom-target">
+          <label class="field-label" for="targetKb" data-text="customKbLabel">Exact KB</label>
+          <div class="number-box" dir="ltr">
+            <input id="targetKb" type="number" inputmode="numeric" min="5" max="20480" step="1" value="200">
+            <span class="unit-tag">KB</span>
+          </div>
+        </div>
+        <div class="format-block">
+          <span class="field-label" data-text="formatLabel">Format</span>
+          <div class="segmented" role="group" aria-label="Output format">
+            <button type="button" id="fmtJpeg" class="seg-btn active" data-mime="image/jpeg" dir="ltr">JPEG</button>
+            <button type="button" id="fmtWebp" class="seg-btn" data-mime="image/webp" dir="ltr">WebP</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-strip">
+        <span class="privacy-note">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-text="localOnly">100% local · Zero uploads</span>
+        </span>
+        <span id="limitSummary" class="mono-num" dir="ltr"></span>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+    <section id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Add images">
+      <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+        <circle cx="8.5" cy="9.5" r="1.5"/>
+        <path d="M21 16l-5-5-6 6-2.5-2.5L3 19"/>
+      </svg>
+      <p class="drop-title" data-text="dropTitle">Drop, paste (Ctrl+V), or pick images</p>
+      <p class="drop-sub" data-text="dropSub">Supports single or batch JPEG, PNG, WebP, GIF, and AVIF/HEIC if supported by your browser.</p>
+      <div class="drop-actions">
+        <button id="pickBtn" type="button" class="btn-primary">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="pickImages">Choose images</span>
+        </button>
+        <button id="loadSample" type="button" class="btn-secondary">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+          <span data-text="trySample">Try sample image</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace" hidden>
+      <div class="workspace-toolbar">
+        <div class="toolbar-left">
+          <button id="addMoreBtn" type="button" class="btn-secondary btn-compact">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-text="addMore">Add images</span>
+          </button>
+          <button id="downloadZip" type="button" class="btn-primary btn-compact" disabled>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
+            <span data-text="downloadZip">Download ZIP</span>
+          </button>
+          <span id="batchSummary" class="batch-summary mono-num"></span>
+        </div>
+        <button id="clearAll" type="button" class="btn-ghost btn-compact" data-text="clearAll">Clear all</button>
+      </div>
+
+      <div class="workspace-grid">
+        <section class="card preview-card" aria-label="Visual comparison">
+          <div class="preview-head">
+            <span id="previewName" class="preview-name" dir="auto">—</span>
+            <div class="preview-tools">
+              <button id="zoomToggle" type="button" class="btn-ghost btn-xs" aria-pressed="false" data-text="zoomActual">1:1</button>
+            </div>
+          </div>
+
+          <div id="compareFrame" class="compare-frame">
+            <img id="compareAfter" class="compare-img" alt="Compressed preview" draggable="false">
+            <div id="compareBeforeWrap" class="compare-before-wrap">
+              <img id="compareBefore" class="compare-img" alt="Original preview" draggable="false">
+            </div>
+            <div id="compareLine" class="compare-line" aria-hidden="true">
+              <span class="compare-knob">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>
+              </span>
+            </div>
+            <span class="badge-tag badge-before" id="badgeBefore">—</span>
+            <span class="badge-tag badge-after" id="badgeAfter">—</span>
+            <input id="compareSlider" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Before and after comparison">
+          </div>
+
+          <div id="compareMetrics" class="metrics-bar">
+            <div class="metric">
+              <span class="metric-label" data-text="metricOrig">Original</span>
+              <span id="mOrig" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="metricOut">Compressed</span>
+              <span id="mOut" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="metricDim">Dimensions</span>
+              <span id="mDim" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="metricQuality">Quality</span>
+              <span id="mQual" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card queue-card" aria-label="Image queue">
+          <div class="queue-head">
+            <span class="field-label" data-text="queueTitle">Images</span>
+            <span id="queueCount" class="mono-num muted">0</span>
+          </div>
+          <ul id="itemList" class="item-list"></ul>
+        </section>
+      </div>
+    </section>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-top-action">
+      <button id="shareTool" type="button" class="btn-secondary">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+        <span data-text="shareTool">Share this tool</span>
+      </button>
+    </div>
+
+    <p data-text="howItWorks"></p>
+
+    <fieldset class="settings-box">
+      <legend data-text="advancedTitle">Compression preferences</legend>
+      <label class="setting-row" for="unitSelect">
+        <span data-text="kbUnitLabel">KB definition</span>
+        <select id="unitSelect">
+          <option value="1000" data-text="unit1000">1 KB = 1000 B (Strict safe)</option>
+          <option value="1024" data-text="unit1024">1 KB = 1024 B (Binary KiB)</option>
+        </select>
+      </label>
+      <label class="setting-row" for="bgSelect">
+        <span data-text="jpegBgLabel">JPEG fill for transparency</span>
+        <select id="bgSelect">
+          <option value="#ffffff" data-text="bgWhite">White</option>
+          <option value="#141816" data-text="bgDark">Dark</option>
+        </select>
+      </label>
+    </fieldset>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>

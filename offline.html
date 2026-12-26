@@ -5,98 +5,1077 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="img-kb-fit — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Compress images locally to fit an exact KB or MB upload limit with binary-search quality and adaptive resizing. Zero uploads, works offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="img-kb-fit">
-  <meta property="og:description" content="img-kb-fit — a simple offline counter for phones, tablets and desktops.">
-  <title>img-kb-fit</title>
+  <meta property="og:title" content="Image KB Fit">
+  <meta property="og:description" content="Compress images locally to fit an exact KB or MB upload limit. Zero uploads, works offline.">
+  <title>Image KB Fit</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efeee6;
+  --ink: #242f28;
+  --muted: #525f57;
+  --accent: #345747;
+  --accent-hover: #284538;
+  --accent-soft: #e3ece6;
+  --ok: #256144;
+  --ok-bg: #e1efe7;
+  --warn: #8a4b14;
+  --warn-bg: #f9ecdc;
+  --danger: #8f2d27;
+  --line: #d9dad0;
+  --line-strong: #bfc2b6;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(32px, 5svh, 58px); }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 24px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+.shell {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ico {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.mono-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.brand strong {
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.meta-inline {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+button:hover:not(:disabled), #offline:hover {
+  background: var(--surface-alt);
+}
+button:active:not(:disabled), #offline:active {
+  filter: brightness(0.95);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+#language {
+  min-width: max(7.2rem, 112px);
+  max-width: 11rem;
+  font-size: 0.94rem;
+  background: var(--surface-alt);
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+/* Controls */
+.controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+}
+.control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.grow {
+  flex: 1 1 20rem;
+}
+.field-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.chip.active:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.custom-target {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.number-box {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  min-height: var(--tap-min);
+  padding-inline: 10px;
+  gap: 6px;
+}
+.number-box:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+#targetKb {
+  width: 5.5rem;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  font-weight: 600;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  outline: none;
+}
+.unit-tag {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.format-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  gap: 3px;
+}
+.seg-btn {
+  min-height: 38px;
+  min-width: 66px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #00000018;
+}
+
+.status-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.privacy-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Primary & Secondary buttons */
+.btn-primary, .btn-secondary, .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+.btn-compact {
+  padding: 6px 12px;
+  font-size: 0.88rem;
+}
+.btn-xs {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.btn-xs[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Drop Zone */
+.drop-zone {
+  background: var(--surface);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  padding: clamp(28px, 6vh, 52px) 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.drop-zone:hover, .drop-zone.drag-over, body.drag-over .workspace {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.drop-icon {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drop-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+.drop-sub {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.drop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Workspace */
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.batch-summary {
+  font-size: 0.84rem;
+  color: var(--muted);
+  padding-inline: 4px;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* Visual Comparator */
+.preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.preview-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.preview-tools {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.compare-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: #e5e6de;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+}
+.compare-frame.zoom-actual {
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.compare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.compare-frame.zoom-actual .compare-img {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+}
+.compare-before-wrap {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 50% 0 0);
+  pointer-events: none;
+}
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #00000040;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.compare-knob {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid #00000026;
+  box-shadow: 0 2px 8px #00000033;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 3;
+}
+.compare-frame.zoom-actual .compare-range {
+  display: none;
+}
+.badge-tag {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: #18201bcc;
+  color: #fff;
+  pointer-events: none;
+  z-index: 2;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge-before { left: 10px; }
+.badge-after { right: 10px; }
+html[dir="rtl"] .badge-before { left: auto; right: 10px; }
+html[dir="rtl"] .badge-after { right: auto; left: 10px; }
+
+.metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.metric-label {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.metric-val {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Queue List */
+.queue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 28rem;
+  overflow-y: auto;
+}
+.item-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+}
+.item-row.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.item-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: var(--surface-alt);
+  display: block;
+}
+.item-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.item-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-stats {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-busy { background: var(--surface-alt); color: var(--muted); }
+.item-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.item-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 9px;
+}
+.item-btn-dl {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.item-btn-dl:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.item-btn-del {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.item-btn-del:hover:not(:disabled) {
+  background: #f5dfdd;
+  color: var(--danger);
+}
+
+/* Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #20282359;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dialog-top-action {
+  margin-bottom: 12px;
+}
+.dialog-top-action button {
+  width: 100%;
+}
+h2 { margin: 0; font-size: 1.15rem; }
+h3 { margin: 14px 0 4px; font-size: 0.96rem; }
+p { margin: 4px 0 10px; font-size: 0.92rem; }
+
+.settings-box {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px 12px;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.settings-box legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding-inline: 6px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  flex-wrap: wrap;
+}
+.setting-row select {
+  min-width: 10.5rem;
+  font-size: 0.86rem;
+  background: var(--bg);
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  color: inherit;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+/* Responsive */
+@media (max-width: 820px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .item-list {
+    max-height: none;
+  }
+}
+@media (max-width: 520px) {
+  .card { padding: 12px; }
+  .metrics-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brand strong { font-size: 1.08rem; }
+  .controls-row { gap: 10px; }
+  #language { min-width: 6.4rem; max-width: 8.5rem; }
+}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">img-kb-fit</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Image KB Fit</strong>
+        <span class="meta-inline" dir="ltr"><small id="version"></small> · Beta · by TaiOne</span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="card controls-card" aria-label="Target settings">
+      <div class="controls-row">
+        <div class="control-block grow">
+          <span class="field-label" data-text="targetLabel">Target max size</span>
+          <div class="preset-group" id="presetGroup" role="group" aria-label="Target presets">
+            <button type="button" class="chip" data-kb="50" dir="ltr">50 KB</button>
+            <button type="button" class="chip" data-kb="100" dir="ltr">100 KB</button>
+            <button type="button" class="chip active" data-kb="200" dir="ltr">200 KB</button>
+            <button type="button" class="chip" data-kb="500" dir="ltr">500 KB</button>
+            <button type="button" class="chip" data-kb="1024" dir="ltr">1 MB</button>
+            <button type="button" class="chip" data-kb="2048" dir="ltr">2 MB</button>
+          </div>
+        </div>
+        <div class="custom-target">
+          <label class="field-label" for="targetKb" data-text="customKbLabel">Exact KB</label>
+          <div class="number-box" dir="ltr">
+            <input id="targetKb" type="number" inputmode="numeric" min="5" max="20480" step="1" value="200">
+            <span class="unit-tag">KB</span>
+          </div>
+        </div>
+        <div class="format-block">
+          <span class="field-label" data-text="formatLabel">Format</span>
+          <div class="segmented" role="group" aria-label="Output format">
+            <button type="button" id="fmtJpeg" class="seg-btn active" data-mime="image/jpeg" dir="ltr">JPEG</button>
+            <button type="button" id="fmtWebp" class="seg-btn" data-mime="image/webp" dir="ltr">WebP</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-strip">
+        <span class="privacy-note">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-text="localOnly">100% local · Zero uploads</span>
+        </span>
+        <span id="limitSummary" class="mono-num" dir="ltr"></span>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+    <section id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Add images">
+      <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+        <circle cx="8.5" cy="9.5" r="1.5"/>
+        <path d="M21 16l-5-5-6 6-2.5-2.5L3 19"/>
+      </svg>
+      <p class="drop-title" data-text="dropTitle">Drop, paste (Ctrl+V), or pick images</p>
+      <p class="drop-sub" data-text="dropSub">Supports single or batch JPEG, PNG, WebP, GIF, and AVIF/HEIC if supported by your browser.</p>
+      <div class="drop-actions">
+        <button id="pickBtn" type="button" class="btn-primary">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="pickImages">Choose images</span>
+        </button>
+        <button id="loadSample" type="button" class="btn-secondary">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 3-3 4 4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+          <span data-text="trySample">Try sample image</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace" hidden>
+      <div class="workspace-toolbar">
+        <div class="toolbar-left">
+          <button id="addMoreBtn" type="button" class="btn-secondary btn-compact">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-text="addMore">Add images</span>
+          </button>
+          <button id="downloadZip" type="button" class="btn-primary btn-compact" disabled>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
+            <span data-text="downloadZip">Download ZIP</span>
+          </button>
+          <span id="batchSummary" class="batch-summary mono-num"></span>
+        </div>
+        <button id="clearAll" type="button" class="btn-ghost btn-compact" data-text="clearAll">Clear all</button>
+      </div>
+
+      <div class="workspace-grid">
+        <section class="card preview-card" aria-label="Visual comparison">
+          <div class="preview-head">
+            <span id="previewName" class="preview-name" dir="auto">—</span>
+            <div class="preview-tools">
+              <button id="zoomToggle" type="button" class="btn-ghost btn-xs" aria-pressed="false" data-text="zoomActual">1:1</button>
+            </div>
+          </div>
+
+          <div id="compareFrame" class="compare-frame">
+            <img id="compareAfter" class="compare-img" alt="Compressed preview" draggable="false">
+            <div id="compareBeforeWrap" class="compare-before-wrap">
+              <img id="compareBefore" class="compare-img" alt="Original preview" draggable="false">
+            </div>
+            <div id="compareLine" class="compare-line" aria-hidden="true">
+              <span class="compare-knob">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>
+              </span>
+            </div>
+            <span class="badge-tag badge-before" id="badgeBefore">—</span>
+            <span class="badge-tag badge-after" id="badgeAfter">—</span>
+            <input id="compareSlider" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Before and after comparison">
+          </div>
+
+          <div id="compareMetrics" class="metrics-bar">
+            <div class="metric">
+              <span class="metric-label" data-text="metricOrig">Original</span>
+              <span id="mOrig" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="metricOut">Compressed</span>
+              <span id="mOut" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="metricDim">Dimensions</span>
+              <span id="mDim" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="metricQuality">Quality</span>
+              <span id="mQual" class="metric-val mono-num" dir="ltr">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card queue-card" aria-label="Image queue">
+          <div class="queue-head">
+            <span class="field-label" data-text="queueTitle">Images</span>
+            <span id="queueCount" class="mono-num muted">0</span>
+          </div>
+          <ul id="itemList" class="item-list"></ul>
+        </section>
+      </div>
+    </section>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-top-action">
+      <button id="shareTool" type="button" class="btn-secondary">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+        <span data-text="shareTool">Share this tool</span>
+      </button>
+    </div>
+
+    <p data-text="howItWorks"></p>
+
+    <fieldset class="settings-box">
+      <legend data-text="advancedTitle">Compression preferences</legend>
+      <label class="setting-row" for="unitSelect">
+        <span data-text="kbUnitLabel">KB definition</span>
+        <select id="unitSelect">
+          <option value="1000" data-text="unit1000">1 KB = 1000 B (Strict safe)</option>
+          <option value="1024" data-text="unit1024">1 KB = 1024 B (Binary KiB)</option>
+        </select>
+      </label>
+      <label class="setting-row" for="bgSelect">
+        <span data-text="jpegBgLabel">JPEG fill for transparency</span>
+        <select id="bgSelect">
+          <option value="#ffffff" data-text="bgWhite">White</option>
+          <option value="#141816" data-text="bgDark">Dark</option>
+        </select>
+      </label>
+    </fieldset>
+
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -163,7 +1142,54 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "appTitle": "Image KB Fit",
+    "targetLabel": "Target max size",
+    "customKbLabel": "Exact KB",
+    "formatLabel": "Format",
+    "localOnly": "100% local · Zero uploads",
+    "dropTitle": "Drop, paste (Ctrl+V), or pick images",
+    "dropSub": "Single or batch JPEG, PNG, WebP, GIF, and AVIF/HEIC if supported by your browser.",
+    "pickImages": "Choose images",
+    "trySample": "Try sample image",
+    "addMore": "Add images",
+    "downloadZip": "Download ZIP",
+    "clearAll": "Clear all",
+    "zoomActual": "1:1",
+    "zoomFit": "Fit",
+    "metricOrig": "Original",
+    "metricOut": "Compressed",
+    "metricDim": "Dimensions",
+    "metricQuality": "Quality",
+    "queueTitle": "Images",
+    "shareTool": "Share this tool",
+    "howItWorks": "Binary-search quality tuning (and adaptive resizing only when needed) fits each image under your exact KB/MB limit locally in your browser.",
+    "advancedTitle": "Compression preferences",
+    "kbUnitLabel": "KB definition",
+    "unit1000": "1 KB = 1000 B (Strict safe)",
+    "unit1024": "1 KB = 1024 B (Binary KiB)",
+    "jpegBgLabel": "JPEG fill for transparency",
+    "bgWhite": "White",
+    "bgDark": "Dark",
+    "statusWorking": "Compressing…",
+    "statusFit": "Fits limit",
+    "statusKept": "Already fits",
+    "statusOver": "Min possible",
+    "statusError": "Decode error",
+    "downloadOne": "Download",
+    "removeOne": "Remove",
+    "badgeOrig": "Before",
+    "badgeOut": "After",
+    "toastCleared": "List cleared",
+    "toastCopied": "Tool link copied",
+    "toastShareFailed": "Copy the address from the URL bar",
+    "toastWebpFallback": "WebP unavailable in this browser; using JPEG",
+    "toastNoImages": "No supported image files found",
+    "toastConfirmClear": "Tap again to clear",
+    "toastZipDone": "ZIP downloaded",
+    "toastSampleReady": "Sample loaded",
+    "limitSummaryTpl": "Max {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -194,7 +1220,54 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appTitle": "圖片壓縮限容量",
+    "targetLabel": "目標容量上限",
+    "customKbLabel": "自訂 KB",
+    "formatLabel": "輸出格式",
+    "localOnly": "100% 本機處理 · 零上傳",
+    "dropTitle": "拖放、貼上（Ctrl+V）或選取圖片",
+    "dropSub": "支援單張或批次 JPEG、PNG、WebP、GIF（若瀏覽器支援亦含 AVIF/HEIC）。",
+    "pickImages": "選取圖片",
+    "trySample": "載入範例圖",
+    "addMore": "加入圖片",
+    "downloadZip": "下載 ZIP",
+    "clearAll": "清空全部",
+    "zoomActual": "1:1",
+    "zoomFit": "適應",
+    "metricOrig": "原圖",
+    "metricOut": "壓縮後",
+    "metricDim": "尺寸",
+    "metricQuality": "品質",
+    "queueTitle": "圖片清單",
+    "shareTool": "分享這個工具",
+    "howItWorks": "以二分搜尋自動微調畫質，僅在必要時等比縮小長邊，於本機壓出剛好低於目標容量上限且畫質最佳的成品。",
+    "advancedTitle": "進階偏好設定",
+    "kbUnitLabel": "KB 換算定義",
+    "unit1000": "1 KB = 1000 B（嚴格安全）",
+    "unit1024": "1 KB = 1024 B（二進位 KiB）",
+    "jpegBgLabel": "透明背景轉 JPEG 底色",
+    "bgWhite": "白色",
+    "bgDark": "深色",
+    "statusWorking": "壓縮中…",
+    "statusFit": "已達標",
+    "statusKept": "原圖已符合",
+    "statusOver": "已達最小",
+    "statusError": "無法讀取",
+    "downloadOne": "下載",
+    "removeOne": "移除",
+    "badgeOrig": "壓縮前",
+    "badgeOut": "壓縮後",
+    "toastCleared": "已清空清單",
+    "toastCopied": "已複製工具連結",
+    "toastShareFailed": "請從網址列複製連結",
+    "toastWebpFallback": "此瀏覽器不支援 WebP 匯出，改用 JPEG",
+    "toastNoImages": "找不到支援的圖片檔案",
+    "toastConfirmClear": "再按一次清空全部",
+    "toastZipDone": "已下載 ZIP",
+    "toastSampleReady": "已載入範例圖",
+    "limitSummaryTpl": "上限 {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -225,7 +1298,54 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appTitle": "图片压缩限容量",
+    "targetLabel": "目标容量上限",
+    "customKbLabel": "自定义 KB",
+    "formatLabel": "输出格式",
+    "localOnly": "100% 本地处理 · 零上传",
+    "dropTitle": "拖放、粘贴（Ctrl+V）或选择图片",
+    "dropSub": "支持单张或批量 JPEG、PNG、WebP、GIF（浏览器支持时亦含 AVIF/HEIC）。",
+    "pickImages": "选择图片",
+    "trySample": "加载示例图",
+    "addMore": "添加图片",
+    "downloadZip": "下载 ZIP",
+    "clearAll": "清空全部",
+    "zoomActual": "1:1",
+    "zoomFit": "适应",
+    "metricOrig": "原图",
+    "metricOut": "压缩后",
+    "metricDim": "尺寸",
+    "metricQuality": "质量",
+    "queueTitle": "图片列表",
+    "shareTool": "分享此工具",
+    "howItWorks": "通过二分查找自动微调质量，仅在必要时等比缩小长边，在本地压出不超过目标上限且画质最佳的图片。",
+    "advancedTitle": "高级偏好设置",
+    "kbUnitLabel": "KB 换算定义",
+    "unit1000": "1 KB = 1000 B（严格安全）",
+    "unit1024": "1 KB = 1024 B（二进制 KiB）",
+    "jpegBgLabel": "透明背景转 JPEG 底色",
+    "bgWhite": "白色",
+    "bgDark": "深色",
+    "statusWorking": "压缩中…",
+    "statusFit": "已达标",
+    "statusKept": "原图已符合",
+    "statusOver": "已达最小",
+    "statusError": "无法读取",
+    "downloadOne": "下载",
+    "removeOne": "移除",
+    "badgeOrig": "压缩前",
+    "badgeOut": "压缩后",
+    "toastCleared": "已清空列表",
+    "toastCopied": "已复制工具链接",
+    "toastShareFailed": "请从地址栏复制链接",
+    "toastWebpFallback": "当前浏览器不支持 WebP 导出，已改用 JPEG",
+    "toastNoImages": "未找到受支持的图片文件",
+    "toastConfirmClear": "再按一次清空全部",
+    "toastZipDone": "已下载 ZIP",
+    "toastSampleReady": "已加载示例图",
+    "limitSummaryTpl": "上限 {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "ja": {
     "name": "日本語",
@@ -256,7 +1376,54 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appTitle": "画像サイズ指定圧縮",
+    "targetLabel": "上限サイズ",
+    "customKbLabel": "KB指定",
+    "formatLabel": "形式",
+    "localOnly": "100% ローカル · 送信なし",
+    "dropTitle": "画像をドロップ、貼付（Ctrl+V）、または選択",
+    "dropSub": "JPEG、PNG、WebP、GIF（対応ブラウザならAVIF/HEIC）の単体・一括処理に対応。",
+    "pickImages": "画像を選択",
+    "trySample": "サンプルを試す",
+    "addMore": "追加",
+    "downloadZip": "ZIP保存",
+    "clearAll": "すべて消去",
+    "zoomActual": "1:1",
+    "zoomFit": "全体",
+    "metricOrig": "元画像",
+    "metricOut": "圧縮後",
+    "metricDim": "解像度",
+    "metricQuality": "品質",
+    "queueTitle": "画像一覧",
+    "shareTool": "このツールを共有",
+    "howItWorks": "二分探索で品質を調整し、必要な場合のみ縮小して、指定KB以下に収まる最高画質へ端末内で圧縮します。",
+    "advancedTitle": "圧縮の詳細設定",
+    "kbUnitLabel": "KBの計算基準",
+    "unit1000": "1 KB = 1000 B（安全重視）",
+    "unit1024": "1 KB = 1024 B（KiB）",
+    "jpegBgLabel": "JPEG変換時の透過背景",
+    "bgWhite": "白",
+    "bgDark": "黒",
+    "statusWorking": "圧縮中…",
+    "statusFit": "上限内",
+    "statusKept": "元々上限内",
+    "statusOver": "最小サイズ",
+    "statusError": "読込エラー",
+    "downloadOne": "保存",
+    "removeOne": "削除",
+    "badgeOrig": "圧縮前",
+    "badgeOut": "圧縮後",
+    "toastCleared": "一覧を消去しました",
+    "toastCopied": "リンクをコピーしました",
+    "toastShareFailed": "アドレスバーからコピーしてください",
+    "toastWebpFallback": "WebP出力に非対応のためJPEGを使用します",
+    "toastNoImages": "対応する画像が見つかりません",
+    "toastConfirmClear": "もう一度押して消去",
+    "toastZipDone": "ZIPを保存しました",
+    "toastSampleReady": "サンプルを読み込みました",
+    "limitSummaryTpl": "上限 {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "ko": {
     "name": "한국어",
@@ -287,7 +1454,54 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appTitle": "이미지 용량 맞춤 압축",
+    "targetLabel": "목표 최대 용량",
+    "customKbLabel": "직접 KB",
+    "formatLabel": "형식",
+    "localOnly": "100% 로컬 · 업로드 없음",
+    "dropTitle": "드래그, 붙여넣기(Ctrl+V) 또는 이미지 선택",
+    "dropSub": "단일·일괄 JPEG, PNG, WebP, GIF 및 브라우저 지원 시 AVIF/HEIC 지원.",
+    "pickImages": "이미지 선택",
+    "trySample": "샘플 이미지",
+    "addMore": "이미지 추가",
+    "downloadZip": "ZIP 다운로드",
+    "clearAll": "모두 지우기",
+    "zoomActual": "1:1",
+    "zoomFit": "맞춤",
+    "metricOrig": "원본",
+    "metricOut": "압축 후",
+    "metricDim": "해상도",
+    "metricQuality": "품질",
+    "queueTitle": "이미지 목록",
+    "shareTool": "이 도구 공유",
+    "howItWorks": "이진 탐색으로 품질을 조정하고 필요할 때만 크기를 줄여 목표 KB 이하에서 최고 화질로 기기 내에서 압축합니다.",
+    "advancedTitle": "압축 설정",
+    "kbUnitLabel": "KB 단위 기준",
+    "unit1000": "1 KB = 1000 B (엄격 안전)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "JPEG 투명 배경색",
+    "bgWhite": "흰색",
+    "bgDark": "어두움",
+    "statusWorking": "압축 중…",
+    "statusFit": "목표 달성",
+    "statusKept": "원본 충족",
+    "statusOver": "최소 크기",
+    "statusError": "읽기 오류",
+    "downloadOne": "저장",
+    "removeOne": "제거",
+    "badgeOrig": "압축 전",
+    "badgeOut": "압축 후",
+    "toastCleared": "목록을 비웠습니다",
+    "toastCopied": "링크를 복사했습니다",
+    "toastShareFailed": "주소창에서 링크를 복사하세요",
+    "toastWebpFallback": "WebP 미지원 브라우저로 JPEG를 사용합니다",
+    "toastNoImages": "지원되는 이미지가 없습니다",
+    "toastConfirmClear": "한 번 더 눌러 비우기",
+    "toastZipDone": "ZIP 다운로드 완료",
+    "toastSampleReady": "샘플 불러옴",
+    "limitSummaryTpl": "최대 {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "es": {
     "name": "Español",
@@ -318,7 +1532,54 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appTitle": "Compresor a KB exacto",
+    "targetLabel": "Tamaño máximo",
+    "customKbLabel": "KB exactos",
+    "formatLabel": "Formato",
+    "localOnly": "100% local · Sin subidas",
+    "dropTitle": "Suelta, pega (Ctrl+V) o elige imágenes",
+    "dropSub": "Admite lotes de JPEG, PNG, WebP, GIF y AVIF/HEIC según tu navegador.",
+    "pickImages": "Elegir imágenes",
+    "trySample": "Probar ejemplo",
+    "addMore": "Añadir",
+    "downloadZip": "Descargar ZIP",
+    "clearAll": "Limpiar todo",
+    "zoomActual": "1:1",
+    "zoomFit": "Ajustar",
+    "metricOrig": "Original",
+    "metricOut": "Comprimida",
+    "metricDim": "Dimensiones",
+    "metricQuality": "Calidad",
+    "queueTitle": "Imágenes",
+    "shareTool": "Compartir herramienta",
+    "howItWorks": "Ajusta la calidad por búsqueda binaria (y redimensiona solo si hace falta) para cumplir el límite KB en tu navegador.",
+    "advancedTitle": "Preferencias de compresión",
+    "kbUnitLabel": "Definición de KB",
+    "unit1000": "1 KB = 1000 B (Estricto)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Fondo JPEG transparente",
+    "bgWhite": "Blanco",
+    "bgDark": "Oscuro",
+    "statusWorking": "Comprimiendo…",
+    "statusFit": "Cumple límite",
+    "statusKept": "Ya cumple",
+    "statusOver": "Mínimo posible",
+    "statusError": "Error de lectura",
+    "downloadOne": "Descargar",
+    "removeOne": "Quitar",
+    "badgeOrig": "Antes",
+    "badgeOut": "Después",
+    "toastCleared": "Lista borrada",
+    "toastCopied": "Enlace copiado",
+    "toastShareFailed": "Copia la dirección de la barra",
+    "toastWebpFallback": "WebP no disponible; usando JPEG",
+    "toastNoImages": "No se encontraron imágenes válidas",
+    "toastConfirmClear": "Pulsa otra vez para borrar",
+    "toastZipDone": "ZIP descargado",
+    "toastSampleReady": "Ejemplo cargado",
+    "limitSummaryTpl": "Máx. {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "pt": {
     "name": "Português",
@@ -349,7 +1610,54 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appTitle": "Compressor por KB",
+    "targetLabel": "Tamanho máximo",
+    "customKbLabel": "KB exatos",
+    "formatLabel": "Formato",
+    "localOnly": "100% local · Zero envios",
+    "dropTitle": "Arraste, cole (Ctrl+V) ou escolha imagens",
+    "dropSub": "Suporta lote de JPEG, PNG, WebP, GIF e AVIF/HEIC se o navegador aceitar.",
+    "pickImages": "Escolher imagens",
+    "trySample": "Testar exemplo",
+    "addMore": "Adicionar",
+    "downloadZip": "Baixar ZIP",
+    "clearAll": "Limpar tudo",
+    "zoomActual": "1:1",
+    "zoomFit": "Ajustar",
+    "metricOrig": "Original",
+    "metricOut": "Comprimida",
+    "metricDim": "Dimensões",
+    "metricQuality": "Qualidade",
+    "queueTitle": "Imagens",
+    "shareTool": "Compartilhar ferramenta",
+    "howItWorks": "Ajusta a qualidade por busca binária e redimensiona só se necessário para caber no limite de KB no próprio navegador.",
+    "advancedTitle": "Preferências",
+    "kbUnitLabel": "Definição de KB",
+    "unit1000": "1 KB = 1000 B (Seguro)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Fundo JPEG transparente",
+    "bgWhite": "Branco",
+    "bgDark": "Escuro",
+    "statusWorking": "Comprimindo…",
+    "statusFit": "No limite",
+    "statusKept": "Já cabe",
+    "statusOver": "Mínimo possível",
+    "statusError": "Erro ao ler",
+    "downloadOne": "Baixar",
+    "removeOne": "Remover",
+    "badgeOrig": "Antes",
+    "badgeOut": "Depois",
+    "toastCleared": "Lista limpa",
+    "toastCopied": "Link copiado",
+    "toastShareFailed": "Copie o endereço na barra",
+    "toastWebpFallback": "WebP indisponível; usando JPEG",
+    "toastNoImages": "Nenhuma imagem suportada encontrada",
+    "toastConfirmClear": "Toque de novo para limpar",
+    "toastZipDone": "ZIP baixado",
+    "toastSampleReady": "Exemplo carregado",
+    "limitSummaryTpl": "Máx. {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "fr": {
     "name": "Français",
@@ -380,7 +1688,54 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appTitle": "Compresseur taille KB",
+    "targetLabel": "Taille maximale",
+    "customKbLabel": "Ko exacts",
+    "formatLabel": "Format",
+    "localOnly": "100% local · Aucun envoi",
+    "dropTitle": "Déposez, collez (Ctrl+V) ou choisissez",
+    "dropSub": "Lot JPEG, PNG, WebP, GIF et AVIF/HEIC selon votre navigateur.",
+    "pickImages": "Choisir des images",
+    "trySample": "Essayer un exemple",
+    "addMore": "Ajouter",
+    "downloadZip": "Télécharger ZIP",
+    "clearAll": "Tout effacer",
+    "zoomActual": "1:1",
+    "zoomFit": "Adapter",
+    "metricOrig": "Original",
+    "metricOut": "Compressée",
+    "metricDim": "Dimensions",
+    "metricQuality": "Qualité",
+    "queueTitle": "Images",
+    "shareTool": "Partager l’outil",
+    "howItWorks": "Recherche binaire de qualité (et redimensionnement si besoin) pour rester sous votre limite Ko en local.",
+    "advancedTitle": "Préférences",
+    "kbUnitLabel": "Définition Ko",
+    "unit1000": "1 KB = 1000 B (Strict)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Fond JPEG transparent",
+    "bgWhite": "Blanc",
+    "bgDark": "Sombre",
+    "statusWorking": "Compression…",
+    "statusFit": "Conforme",
+    "statusKept": "Déjà conforme",
+    "statusOver": "Minimum atteint",
+    "statusError": "Erreur image",
+    "downloadOne": "Enregistrer",
+    "removeOne": "Retirer",
+    "badgeOrig": "Avant",
+    "badgeOut": "Après",
+    "toastCleared": "Liste vidée",
+    "toastCopied": "Lien copié",
+    "toastShareFailed": "Copiez l’URL depuis la barre",
+    "toastWebpFallback": "WebP indisponible ; JPEG utilisé",
+    "toastNoImages": "Aucune image prise en charge",
+    "toastConfirmClear": "Appuyez encore pour vider",
+    "toastZipDone": "ZIP téléchargé",
+    "toastSampleReady": "Exemple chargé",
+    "limitSummaryTpl": "Max {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "de": {
     "name": "Deutsch",
@@ -411,7 +1766,54 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appTitle": "Bild auf KB komprimieren",
+    "targetLabel": "Maximale Größe",
+    "customKbLabel": "Exakte KB",
+    "formatLabel": "Format",
+    "localOnly": "100% lokal · Kein Upload",
+    "dropTitle": "Ablegen, einfügen (Strg+V) oder wählen",
+    "dropSub": "Einzeln oder Stapel: JPEG, PNG, WebP, GIF sowie AVIF/HEIC je nach Browser.",
+    "pickImages": "Bilder wählen",
+    "trySample": "Beispiel laden",
+    "addMore": "Hinzufügen",
+    "downloadZip": "ZIP laden",
+    "clearAll": "Alle löschen",
+    "zoomActual": "1:1",
+    "zoomFit": "Einpassen",
+    "metricOrig": "Original",
+    "metricOut": "Komprimiert",
+    "metricDim": "Abmessungen",
+    "metricQuality": "Qualität",
+    "queueTitle": "Bilder",
+    "shareTool": "Tool teilen",
+    "howItWorks": "Binäre Qualitätssuche (und Skalierung nur bei Bedarf) bringt jedes Bild lokal unter Ihr KB-Limit.",
+    "advancedTitle": "Komprimierungsoptionen",
+    "kbUnitLabel": "KB-Definition",
+    "unit1000": "1 KB = 1000 B (Sicher)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "JPEG-Hintergrundfarbe",
+    "bgWhite": "Weiß",
+    "bgDark": "Dunkel",
+    "statusWorking": "Komprimiere…",
+    "statusFit": "Im Limit",
+    "statusKept": "Passt bereits",
+    "statusOver": "Minimum",
+    "statusError": "Lesefehler",
+    "downloadOne": "Speichern",
+    "removeOne": "Entfernen",
+    "badgeOrig": "Vorher",
+    "badgeOut": "Nachher",
+    "toastCleared": "Liste geleert",
+    "toastCopied": "Link kopiert",
+    "toastShareFailed": "URL aus der Adressleiste kopieren",
+    "toastWebpFallback": "WebP nicht verfügbar; JPEG wird genutzt",
+    "toastNoImages": "Keine unterstützten Bilder gefunden",
+    "toastConfirmClear": "Nochmal tippen zum Leeren",
+    "toastZipDone": "ZIP gespeichert",
+    "toastSampleReady": "Beispiel geladen",
+    "limitSummaryTpl": "Max. {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "it": {
     "name": "Italiano",
@@ -442,7 +1844,54 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appTitle": "Comprimi immagini in KB",
+    "targetLabel": "Limite massimo",
+    "customKbLabel": "KB esatti",
+    "formatLabel": "Formato",
+    "localOnly": "100% locale · Zero upload",
+    "dropTitle": "Trascina, incolla (Ctrl+V) o scegli",
+    "dropSub": "Singolo o batch: JPEG, PNG, WebP, GIF e AVIF/HEIC se supportati.",
+    "pickImages": "Scegli immagini",
+    "trySample": "Prova esempio",
+    "addMore": "Aggiungi",
+    "downloadZip": "Scarica ZIP",
+    "clearAll": "Svuota tutto",
+    "zoomActual": "1:1",
+    "zoomFit": "Adatta",
+    "metricOrig": "Originale",
+    "metricOut": "Compressa",
+    "metricDim": "Dimensioni",
+    "metricQuality": "Qualità",
+    "queueTitle": "Immagini",
+    "shareTool": "Condividi strumento",
+    "howItWorks": "Ricerca binaria della qualità (e ridimensionamento solo se serve) per restare sotto il limite KB in locale.",
+    "advancedTitle": "Preferenze",
+    "kbUnitLabel": "Definizione KB",
+    "unit1000": "1 KB = 1000 B (Sicuro)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Sfondo JPEG trasparente",
+    "bgWhite": "Bianco",
+    "bgDark": "Scuro",
+    "statusWorking": "Compressione…",
+    "statusFit": "Nel limite",
+    "statusKept": "Già valido",
+    "statusOver": "Minimo possibile",
+    "statusError": "Errore lettura",
+    "downloadOne": "Scarica",
+    "removeOne": "Rimuovi",
+    "badgeOrig": "Prima",
+    "badgeOut": "Dopo",
+    "toastCleared": "Elenco svuotato",
+    "toastCopied": "Link copiato",
+    "toastShareFailed": "Copia l’URL dalla barra",
+    "toastWebpFallback": "WebP non disponibile; uso JPEG",
+    "toastNoImages": "Nessuna immagine supportata",
+    "toastConfirmClear": "Premi ancora per svuotare",
+    "toastZipDone": "ZIP scaricato",
+    "toastSampleReady": "Esempio caricato",
+    "limitSummaryTpl": "Max {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "ru": {
     "name": "Русский",
@@ -473,7 +1922,54 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appTitle": "Сжатие фото до КБ",
+    "targetLabel": "Лимит размера",
+    "customKbLabel": "Точно КБ",
+    "formatLabel": "Формат",
+    "localOnly": "100% локально · Без загрузок",
+    "dropTitle": "Перетащите, вставьте (Ctrl+V) или выберите",
+    "dropSub": "Одиночно и пакетом: JPEG, PNG, WebP, GIF и AVIF/HEIC при поддержке браузера.",
+    "pickImages": "Выбрать фото",
+    "trySample": "Открыть пример",
+    "addMore": "Добавить",
+    "downloadZip": "Скачать ZIP",
+    "clearAll": "Очистить",
+    "zoomActual": "1:1",
+    "zoomFit": "Вписать",
+    "metricOrig": "Исходник",
+    "metricOut": "Сжато",
+    "metricDim": "Размер",
+    "metricQuality": "Качество",
+    "queueTitle": "Изображения",
+    "shareTool": "Поделиться",
+    "howItWorks": "Бинарный поиск качества и уменьшение только при необходимости укладывают фото в лимит КБ прямо в браузере.",
+    "advancedTitle": "Параметры сжатия",
+    "kbUnitLabel": "Расчёт КБ",
+    "unit1000": "1 KB = 1000 B (Строго)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Фон JPEG для прозрачности",
+    "bgWhite": "Белый",
+    "bgDark": "Тёмный",
+    "statusWorking": "Сжатие…",
+    "statusFit": "В лимите",
+    "statusKept": "Уже подходит",
+    "statusOver": "Минимум",
+    "statusError": "Ошибка файла",
+    "downloadOne": "Скачать",
+    "removeOne": "Удалить",
+    "badgeOrig": "До",
+    "badgeOut": "После",
+    "toastCleared": "Список очищен",
+    "toastCopied": "Ссылка скопирована",
+    "toastShareFailed": "Скопируйте адрес из строки браузера",
+    "toastWebpFallback": "WebP недоступен, используется JPEG",
+    "toastNoImages": "Поддерживаемые файлы не найдены",
+    "toastConfirmClear": "Нажмите ещё раз для очистки",
+    "toastZipDone": "ZIP скачан",
+    "toastSampleReady": "Пример загружен",
+    "limitSummaryTpl": "Лимит {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "tr": {
     "name": "Türkçe",
@@ -504,7 +2000,54 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appTitle": "KB Hedefli Görsel Sıkıştır",
+    "targetLabel": "Maksimum boyut",
+    "customKbLabel": "Tam KB",
+    "formatLabel": "Biçim",
+    "localOnly": "%100 yerel · Yükleme yok",
+    "dropTitle": "Sürükleyin, yapıştırın (Ctrl+V) veya seçin",
+    "dropSub": "Tekli veya toplu JPEG, PNG, WebP, GIF ve destekleniyorsa AVIF/HEIC.",
+    "pickImages": "Görsel seç",
+    "trySample": "Örnek dene",
+    "addMore": "Ekle",
+    "downloadZip": "ZIP indir",
+    "clearAll": "Tümünü sil",
+    "zoomActual": "1:1",
+    "zoomFit": "Sığdır",
+    "metricOrig": "Orijinal",
+    "metricOut": "Sıkıştırılmış",
+    "metricDim": "Boyutlar",
+    "metricQuality": "Kalite",
+    "queueTitle": "Görseller",
+    "shareTool": "Aracı paylaş",
+    "howItWorks": "İkili arama kalite ayarı ve gerektiğinde yeniden boyutlandırma ile görseller tarayıcıda tam KB sınırına sığar.",
+    "advancedTitle": "Sıkıştırma tercihleri",
+    "kbUnitLabel": "KB tanımı",
+    "unit1000": "1 KB = 1000 B (Güvenli)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "JPEG şeffaf arka plan",
+    "bgWhite": "Beyaz",
+    "bgDark": "Koyu",
+    "statusWorking": "Sıkıştırılıyor…",
+    "statusFit": "Uygun",
+    "statusKept": "Zaten uygun",
+    "statusOver": "En küçük",
+    "statusError": "Okuma hatası",
+    "downloadOne": "İndir",
+    "removeOne": "Kaldır",
+    "badgeOrig": "Önce",
+    "badgeOut": "Sonra",
+    "toastCleared": "Liste temizlendi",
+    "toastCopied": "Bağlantı kopyalandı",
+    "toastShareFailed": "Adresi çubuktan kopyalayın",
+    "toastWebpFallback": "WebP desteklenmiyor; JPEG kullanılıyor",
+    "toastNoImages": "Desteklenen görsel bulunamadı",
+    "toastConfirmClear": "Silmek için tekrar dokunun",
+    "toastZipDone": "ZIP indirildi",
+    "toastSampleReady": "Örnek yüklendi",
+    "limitSummaryTpl": "Maks {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "ar": {
     "name": "العربية",
@@ -535,7 +2078,54 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appTitle": "ضغط الصور بحجم محدد",
+    "targetLabel": "الحد الأقصى",
+    "customKbLabel": "كيلوبايت دقيق",
+    "formatLabel": "الصيغة",
+    "localOnly": "محلي 100% · دون رفع",
+    "dropTitle": "أسقط أو الصق (Ctrl+V) أو اختر صوراً",
+    "dropSub": "يدعم صورة أو دفعة JPEG وPNG وWebP وGIF وAVIF/HEIC إن دعمها المتصفح.",
+    "pickImages": "اختيار صور",
+    "trySample": "تجربة مثال",
+    "addMore": "إضافة",
+    "downloadZip": "تنزيل ZIP",
+    "clearAll": "مسح الكل",
+    "zoomActual": "1:1",
+    "zoomFit": "ملاءمة",
+    "metricOrig": "الأصل",
+    "metricOut": "بعد الضغط",
+    "metricDim": "الأبعاد",
+    "metricQuality": "الجودة",
+    "queueTitle": "الصور",
+    "shareTool": "مشاركة الأداة",
+    "howItWorks": "يضبط الجودة بالبحث الثنائي ويصغّر الأبعاد عند الحاجة فقط لإبقاء الصورة ضمن الحد محلياً.",
+    "advancedTitle": "تفضيلات الضغط",
+    "kbUnitLabel": "تعريف KB",
+    "unit1000": "1 KB = 1000 B (آمن)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "خلفية JPEG للشفافية",
+    "bgWhite": "أبيض",
+    "bgDark": "داكن",
+    "statusWorking": "جارٍ الضغط…",
+    "statusFit": "ضمن الحد",
+    "statusKept": "مناسب أصلاً",
+    "statusOver": "أصغر ممكن",
+    "statusError": "خطأ قراءة",
+    "downloadOne": "تنزيل",
+    "removeOne": "حذف",
+    "badgeOrig": "قبل",
+    "badgeOut": "بعد",
+    "toastCleared": "تم مسح القائمة",
+    "toastCopied": "تم نسخ الرابط",
+    "toastShareFailed": "انسخ العنوان من شريط المتصفح",
+    "toastWebpFallback": "WebP غير متاح؛ تم استخدام JPEG",
+    "toastNoImages": "لم يُعثر على صور مدعومة",
+    "toastConfirmClear": "اضغط مجدداً للمسح",
+    "toastZipDone": "تم تنزيل ZIP",
+    "toastSampleReady": "تم تحميل المثال",
+    "limitSummaryTpl": "الحد {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "hi": {
     "name": "हिन्दी",
@@ -566,7 +2156,54 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appTitle": "फ़ोटो KB साइज कंप्रेसर",
+    "targetLabel": "अधिकतम साइज",
+    "customKbLabel": "सटीक KB",
+    "formatLabel": "फ़ॉर्मैट",
+    "localOnly": "100% लोकल · कोई अपलोड नहीं",
+    "dropTitle": "छोड़ें, पेस्ट करें (Ctrl+V) या चुनें",
+    "dropSub": "सिंगल या बैच JPEG, PNG, WebP, GIF और समर्थित होने पर AVIF/HEIC।",
+    "pickImages": "इमेज चुनें",
+    "trySample": "सैंपल आज़माएँ",
+    "addMore": "और जोड़ें",
+    "downloadZip": "ZIP डाउनलोड",
+    "clearAll": "सब हटाएँ",
+    "zoomActual": "1:1",
+    "zoomFit": "फ़िट",
+    "metricOrig": "मूल",
+    "metricOut": "कंप्रेस",
+    "metricDim": "आकार",
+    "metricQuality": "क्वालिटी",
+    "queueTitle": "इमेज सूची",
+    "shareTool": "टूल साझा करें",
+    "howItWorks": "बाइनरी-सर्च क्वालिटी ट्यूनिंग और ज़रूरत पर रीसाइज़ से हर इमेज ब्राउज़र में ही KB सीमा के अंदर आती है।",
+    "advancedTitle": "कंप्रेशन विकल्प",
+    "kbUnitLabel": "KB मानक",
+    "unit1000": "1 KB = 1000 B (सुरक्षित)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "JPEG पारदर्शी पृष्ठभूमि",
+    "bgWhite": "सफ़ेद",
+    "bgDark": "गहरा",
+    "statusWorking": "कंप्रेस हो रहा…",
+    "statusFit": "सीमा के भीतर",
+    "statusKept": "पहले से सही",
+    "statusOver": "न्यूनतम संभव",
+    "statusError": "त्रुटि",
+    "downloadOne": "डाउनलोड",
+    "removeOne": "हटाएँ",
+    "badgeOrig": "पहले",
+    "badgeOut": "बाद में",
+    "toastCleared": "सूची साफ़ हुई",
+    "toastCopied": "लिंक कॉपी हुआ",
+    "toastShareFailed": "पता बार से लिंक कॉपी करें",
+    "toastWebpFallback": "WebP उपलब्ध नहीं; JPEG उपयोग होगा",
+    "toastNoImages": "कोई समर्थित इमेज नहीं मिली",
+    "toastConfirmClear": "हटाने के लिए फिर दबाएँ",
+    "toastZipDone": "ZIP डाउनलोड हुआ",
+    "toastSampleReady": "सैंपल लोड हुआ",
+    "limitSummaryTpl": "अधिकतम {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "bn": {
     "name": "বাংলা",
@@ -597,7 +2234,54 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appTitle": "ছবি KB সাইজ কম্প্রেসার",
+    "targetLabel": "সর্বোচ্চ সাইজ",
+    "customKbLabel": "সঠিক KB",
+    "formatLabel": "ফরম্যাট",
+    "localOnly": "100% লোকাল · আপলোড নেই",
+    "dropTitle": "ড্রপ, পেস্ট (Ctrl+V) বা ছবি বাছুন",
+    "dropSub": "সিঙ্গেল বা ব্যাচ JPEG, PNG, WebP, GIF এবং সমর্থিত হলে AVIF/HEIC।",
+    "pickImages": "ছবি বাছুন",
+    "trySample": "স্যাম্পল দেখুন",
+    "addMore": "আরও যোগ",
+    "downloadZip": "ZIP ডাউনলোড",
+    "clearAll": "সব মুছুন",
+    "zoomActual": "1:1",
+    "zoomFit": "ফিট",
+    "metricOrig": "আসল",
+    "metricOut": "কম্প্রেসড",
+    "metricDim": "মাপ",
+    "metricQuality": "কোয়ালিটি",
+    "queueTitle": "ছবির তালিকা",
+    "shareTool": "টুল শেয়ার করুন",
+    "howItWorks": "বাইনারি-সার্চ কোয়ালিটি ও প্রয়োজনে রিসাইজ করে ব্রাউজারেই ছবি KB সীমার মধ্যে আনা হয়।",
+    "advancedTitle": "কম্প্রেশন পছন্দ",
+    "kbUnitLabel": "KB হিসাব",
+    "unit1000": "1 KB = 1000 B (নিরাপদ)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "JPEG স্বচ্ছ ব্যাকগ্রাউন্ড",
+    "bgWhite": "সাদা",
+    "bgDark": "গাঢ়",
+    "statusWorking": "কম্প্রেস হচ্ছে…",
+    "statusFit": "সীমার মধ্যে",
+    "statusKept": "আগেই ঠিক",
+    "statusOver": "সর্বনিম্ন",
+    "statusError": "পড়তে ব্যর্থ",
+    "downloadOne": "ডাউনলোড",
+    "removeOne": "সরান",
+    "badgeOrig": "আগে",
+    "badgeOut": "পরে",
+    "toastCleared": "তালিকা মুছেছে",
+    "toastCopied": "লিঙ্ক কপি হয়েছে",
+    "toastShareFailed": "অ্যাড্রেস বার থেকে কপি করুন",
+    "toastWebpFallback": "WebP নেই; JPEG ব্যবহৃত হচ্ছে",
+    "toastNoImages": "সমর্থিত ছবি পাওয়া যায়নি",
+    "toastConfirmClear": "মুছতে আবার ট্যাপ করুন",
+    "toastZipDone": "ZIP ডাউনলোড হয়েছে",
+    "toastSampleReady": "স্যাম্পল লোড হয়েছে",
+    "limitSummaryTpl": "সর্বোচ্চ {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -628,7 +2312,54 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appTitle": "Kompres Gambar ke KB",
+    "targetLabel": "Batas ukuran",
+    "customKbLabel": "KB tepat",
+    "formatLabel": "Format",
+    "localOnly": "100% lokal · Tanpa unggah",
+    "dropTitle": "Seret, tempel (Ctrl+V), atau pilih gambar",
+    "dropSub": "Mendukung satuan atau massal JPEG, PNG, WebP, GIF, dan AVIF/HEIC jika didukung.",
+    "pickImages": "Pilih gambar",
+    "trySample": "Coba contoh",
+    "addMore": "Tambah",
+    "downloadZip": "Unduh ZIP",
+    "clearAll": "Hapus semua",
+    "zoomActual": "1:1",
+    "zoomFit": "Pas",
+    "metricOrig": "Asli",
+    "metricOut": "Kompres",
+    "metricDim": "Dimensi",
+    "metricQuality": "Kualitas",
+    "queueTitle": "Gambar",
+    "shareTool": "Bagikan alat",
+    "howItWorks": "Pencarian biner kualitas (dan ubah ukuran bila perlu) membuat gambar pas di bawah batas KB secara lokal.",
+    "advancedTitle": "Preferensi kompresi",
+    "kbUnitLabel": "Definisi KB",
+    "unit1000": "1 KB = 1000 B (Ketat aman)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Latar JPEG transparan",
+    "bgWhite": "Putih",
+    "bgDark": "Gelap",
+    "statusWorking": "Mengompres…",
+    "statusFit": "Sesuai batas",
+    "statusKept": "Sudah pas",
+    "statusOver": "Minimum",
+    "statusError": "Gagal baca",
+    "downloadOne": "Unduh",
+    "removeOne": "Hapus",
+    "badgeOrig": "Sebelum",
+    "badgeOut": "Sesudah",
+    "toastCleared": "Daftar dikosongkan",
+    "toastCopied": "Tautan disalin",
+    "toastShareFailed": "Salin tautan dari bilah alamat",
+    "toastWebpFallback": "WebP tidak tersedia; memakai JPEG",
+    "toastNoImages": "Tidak ada gambar yang didukung",
+    "toastConfirmClear": "Ketuk lagi untuk hapus",
+    "toastZipDone": "ZIP diunduh",
+    "toastSampleReady": "Contoh dimuat",
+    "limitSummaryTpl": "Maks {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -659,7 +2390,54 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appTitle": "Nén ảnh theo KB",
+    "targetLabel": "Dung lượng tối đa",
+    "customKbLabel": "KB chính xác",
+    "formatLabel": "Định dạng",
+    "localOnly": "100% cục bộ · Không tải lên",
+    "dropTitle": "Thả, dán (Ctrl+V) hoặc chọn ảnh",
+    "dropSub": "Hỗ trợ đơn lẻ hoặc hàng loạt JPEG, PNG, WebP, GIF và AVIF/HEIC nếu trình duyệt hỗ trợ.",
+    "pickImages": "Chọn ảnh",
+    "trySample": "Thử ảnh mẫu",
+    "addMore": "Thêm ảnh",
+    "downloadZip": "Tải ZIP",
+    "clearAll": "Xóa tất cả",
+    "zoomActual": "1:1",
+    "zoomFit": "Vừa khung",
+    "metricOrig": "Ảnh gốc",
+    "metricOut": "Sau nén",
+    "metricDim": "Kích thước",
+    "metricQuality": "Chất lượng",
+    "queueTitle": "Danh sách ảnh",
+    "shareTool": "Chia sẻ công cụ",
+    "howItWorks": "Tối ưu chất lượng bằng tìm kiếm nhị phân và chỉ thu nhỏ khi cần để vừa giới hạn KB ngay trên trình duyệt.",
+    "advancedTitle": "Tùy chọn nén",
+    "kbUnitLabel": "Đơn vị KB",
+    "unit1000": "1 KB = 1000 B (An toàn)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "Nền JPEG cho ảnh trong suốt",
+    "bgWhite": "Trắng",
+    "bgDark": "Tối",
+    "statusWorking": "Đang nén…",
+    "statusFit": "Đạt giới hạn",
+    "statusKept": "Đã vừa sẵn",
+    "statusOver": "Nhỏ nhất",
+    "statusError": "Lỗi đọc ảnh",
+    "downloadOne": "Tải về",
+    "removeOne": "Xóa",
+    "badgeOrig": "Trước",
+    "badgeOut": "Sau",
+    "toastCleared": "Đã xóa danh sách",
+    "toastCopied": "Đã sao chép liên kết",
+    "toastShareFailed": "Hãy sao chép từ thanh địa chỉ",
+    "toastWebpFallback": "Trình duyệt chưa hỗ trợ WebP; dùng JPEG",
+    "toastNoImages": "Không có tệp ảnh hợp lệ",
+    "toastConfirmClear": "Chạm lần nữa để xóa",
+    "toastZipDone": "Đã tải ZIP",
+    "toastSampleReady": "Đã tải ảnh mẫu",
+    "limitSummaryTpl": "Tối đa {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   },
   "th": {
     "name": "ไทย",
@@ -690,7 +2468,54 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appTitle": "บีบอัดรูปตามขนาด KB",
+    "targetLabel": "ขนาดสูงสุด",
+    "customKbLabel": "KB เป้าหมาย",
+    "formatLabel": "รูปแบบ",
+    "localOnly": "ทำงานในเครื่อง 100% · ไม่อัปโหลด",
+    "dropTitle": "ลากวาง วาง (Ctrl+V) หรือเลือกรูป",
+    "dropSub": "รองรับรูปเดียวหรือหลายรูป JPEG, PNG, WebP, GIF และ AVIF/HEIC ตามเบราว์เซอร์",
+    "pickImages": "เลือกรูป",
+    "trySample": "ลองรูปตัวอย่าง",
+    "addMore": "เพิ่มรูป",
+    "downloadZip": "ดาวน์โหลด ZIP",
+    "clearAll": "ล้างทั้งหมด",
+    "zoomActual": "1:1",
+    "zoomFit": "พอดีจอ",
+    "metricOrig": "ต้นฉบับ",
+    "metricOut": "หลังบีบอัด",
+    "metricDim": "ขนาดภาพ",
+    "metricQuality": "คุณภาพ",
+    "queueTitle": "รายการรูป",
+    "shareTool": "แชร์เครื่องมือนี้",
+    "howItWorks": "ปรับคุณภาพแบบไบนารีเสิร์ชและย่อขนาดเมื่อจำเป็น เพื่อให้ไฟล์อยู่ใต้ขีดจำกัด KB ในเบราว์เซอร์",
+    "advancedTitle": "การตั้งค่าการบีบอัด",
+    "kbUnitLabel": "นิยาม KB",
+    "unit1000": "1 KB = 1000 B (ปลอดภัย)",
+    "unit1024": "1 KB = 1024 B (KiB)",
+    "jpegBgLabel": "พื้นหลัง JPEG โปร่งใส",
+    "bgWhite": "ขาว",
+    "bgDark": "เข้ม",
+    "statusWorking": "กำลังบีบอัด…",
+    "statusFit": "ผ่านเกณฑ์",
+    "statusKept": "ขนาดผ่านแล้ว",
+    "statusOver": "เล็กที่สุด",
+    "statusError": "อ่านไม่ได้",
+    "downloadOne": "ดาวน์โหลด",
+    "removeOne": "ลบ",
+    "badgeOrig": "ก่อน",
+    "badgeOut": "หลัง",
+    "toastCleared": "ล้างรายการแล้ว",
+    "toastCopied": "คัดลอกลิงก์แล้ว",
+    "toastShareFailed": "คัดลอกลิงก์จากแถบที่อยู่",
+    "toastWebpFallback": "ไม่รองรับ WebP จึงใช้ JPEG แทน",
+    "toastNoImages": "ไม่พบไฟล์รูปที่รองรับ",
+    "toastConfirmClear": "แตะอีกครั้งเพื่อล้าง",
+    "toastZipDone": "ดาวน์โหลด ZIP แล้ว",
+    "toastSampleReady": "โหลดรูปตัวอย่างแล้ว",
+    "limitSummaryTpl": "สูงสุด {limit}",
+    "batchSummaryTpl": "{done}/{total} · {saved}"
   }
 };
 
@@ -715,12 +2540,839 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Core target-KB image compression engine, binary search optimizer, formatting helpers,
+// and offline realistic sample generator. Zero external dependencies.
+
+const KbFitCore = (() => {
+  const MIN_TARGET_KB = 5;
+  const MAX_TARGET_KB = 20480;
+  const PRESET_KBS = [50, 100, 200, 500, 1024, 2048];
+  const PREFERRED_MIN_Q = 0.42;
+  const HARD_MIN_Q = 0.14;
+  const MAX_Q = 0.96;
+  const MIN_LONG_EDGE = 48;
+
+  function clamp(value, lo, hi) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return lo;
+    return n < lo ? lo : n > hi ? hi : n;
+  }
+
+  function sanitizeTargetKb(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 200;
+    return Math.round(clamp(n, MIN_TARGET_KB, MAX_TARGET_KB));
+  }
+
+  function normalizeUnit(unit) {
+    return Number(unit) === 1024 ? 1024 : 1000;
+  }
+
+  function targetBytesFor(targetKb, unit = 1000) {
+    return Math.round(sanitizeTargetKb(targetKb) * normalizeUnit(unit));
+  }
+
+  function formatBytes(bytes, unit = 1000) {
+    const n = Math.max(0, Number(bytes) || 0);
+    const u = normalizeUnit(unit);
+    if (n < u) return Math.round(n) + ' B';
+    const kb = n / u;
+    if (kb < u) {
+      return (kb < 10 ? kb.toFixed(2) : kb.toFixed(1)) + ' KB';
+    }
+    const mb = kb / u;
+    return mb.toFixed(2) + ' MB';
+  }
+
+  function formatTargetLabel(targetKb, unit = 1000) {
+    const kb = sanitizeTargetKb(targetKb);
+    if (kb >= 1024 && kb % 1024 === 0) return (kb / 1024) + ' MB';
+    if (normalizeUnit(unit) === 1000 && kb >= 1000 && kb % 1000 === 0) return (kb / 1000) + ' MB';
+    return kb + ' KB';
+  }
+
+  function formatDeltaPercent(origBytes, outBytes) {
+    const orig = Number(origBytes) || 0;
+    const out = Number(outBytes) || 0;
+    if (orig <= 0) return '0%';
+    const pct = ((out - orig) / orig) * 100;
+    if (Math.abs(pct) < 0.05) return '0%';
+    const sign = pct > 0 ? '+' : '';
+    return sign + pct.toFixed(Math.abs(pct) >= 10 ? 0 : 1) + '%';
+  }
+
+  function extensionForMime(mime) {
+    if (mime === 'image/webp') return 'webp';
+    if (mime === 'image/png') return 'png';
+    return 'jpg';
+  }
+
+  function sanitizeBaseName(name) {
+    const raw = String(name || 'image').trim();
+    const dot = raw.lastIndexOf('.');
+    const stem = dot > 0 ? raw.slice(0, dot) : raw;
+    const cleaned = stem
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-_.]+|[-_.]+$/g, '')
+      .slice(0, 64);
+    return cleaned || 'image';
+  }
+
+  function buildOutputName(originalName, targetKb, mime, unit = 1000) {
+    const base = sanitizeBaseName(originalName);
+    const kb = sanitizeTargetKb(targetKb);
+    const suffix = (kb >= 1024 && kb % 1024 === 0)
+      ? (kb / 1024) + 'mb'
+      : (normalizeUnit(unit) === 1000 && kb >= 1000 && kb % 1000 === 0)
+        ? (kb / 1000) + 'mb'
+        : kb + 'kb';
+    return `${base}-${suffix}.${extensionForMime(mime)}`;
+  }
+
+  function dedupeFileName(name, usedSet) {
+    const seen = usedSet || new Set();
+    if (!seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      return name;
+    }
+    const dot = name.lastIndexOf('.');
+    const stem = dot > 0 ? name.slice(0, dot) : name;
+    const ext = dot > 0 ? name.slice(dot) : '';
+    let i = 2;
+    while (seen.has(`${stem}-${i}${ext}`.toLowerCase())) i++;
+    const unique = `${stem}-${i}${ext}`;
+    seen.add(unique.toLowerCase());
+    return unique;
+  }
+
+  // Binary search the highest quality in [qLo, qHi] whose encoded byte size is <= maxBytes.
+  // `encode(quality)` must return an object with `{ size }` (e.g. Blob or Uint8Array).
+  async function searchQuality(encode, maxBytes, qLo, qHi, steps = 8) {
+    const hiRes = await encode(qHi);
+    if (hiRes.size <= maxBytes) {
+      return { best: hiRes, quality: qHi, fits: true, minSample: hiRes, hiSample: hiRes };
+    }
+    const loRes = await encode(qLo);
+    if (loRes.size > maxBytes) {
+      return { best: loRes, quality: qLo, fits: false, minSample: loRes, hiSample: hiRes };
+    }
+
+    let lo = qLo;
+    let hi = qHi;
+    let best = loRes;
+    let bestQ = qLo;
+
+    for (let i = 0; i < steps; i++) {
+      const mid = (lo + hi) / 2;
+      const res = await encode(mid);
+      if (res.size <= maxBytes) {
+        best = res;
+        bestQ = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+      if (hi - lo < 0.004) break;
+    }
+
+    return {
+      best,
+      quality: Number(bestQ.toFixed(3)),
+      fits: true,
+      minSample: loRes,
+      hiSample: hiRes
+    };
+  }
+
+  // Adaptive quality + resolution search:
+  // 1) Try full resolution at [PREFERRED_MIN_Q, MAX_Q].
+  // 2) If still too large, estimate a smaller scale using sqrt(maxBytes / currentSize) and search quality.
+  // 3) Repeat scaling down until fitting or hitting minimal resolution.
+  // 4) Last resort: push quality down to HARD_MIN_Q at the smallest scale.
+  async function fitToTargetBytes({ width, height, maxBytes, encodeAt, originalBytes = 0, originalFitsSameFormat = false }) {
+    const safeW = Math.max(1, Math.round(width));
+    const safeH = Math.max(1, Math.round(height));
+    const limit = Math.max(1024, Math.round(maxBytes));
+
+    if (originalFitsSameFormat && originalBytes > 0 && originalBytes <= limit) {
+      return {
+        keptOriginal: true,
+        fits: true,
+        overTarget: false,
+        width: safeW,
+        height: safeH,
+        scale: 1,
+        quality: 1,
+        size: originalBytes,
+        result: null,
+        attempts: 0
+      };
+    }
+
+    let attempts = 0;
+    const tryScale = async (scale, qLo, qHi, steps) => {
+      const s = clamp(scale, 0.02, 1);
+      const w = Math.max(1, Math.round(safeW * s));
+      const h = Math.max(1, Math.round(safeH * s));
+      const encoder = async q => {
+        attempts++;
+        return encodeAt(w, h, q);
+      };
+      const out = await searchQuality(encoder, limit, qLo, qHi, steps);
+      return { ...out, width: w, height: h, scale: s };
+    };
+
+    const maxEdge = Math.max(safeW, safeH);
+    const minScale = Math.min(1, MIN_LONG_EDGE / maxEdge);
+
+    // Step 1: full resolution with high perceptual quality floor
+    let probe = await tryScale(1, PREFERRED_MIN_Q, MAX_Q, 9);
+    if (probe.fits) {
+      return {
+        keptOriginal: false,
+        fits: true,
+        overTarget: false,
+        width: probe.width,
+        height: probe.height,
+        scale: 1,
+        quality: probe.quality,
+        size: probe.best.size,
+        result: probe.best,
+        attempts
+      };
+    }
+
+    // Track smallest result seen in case extreme low target cannot be met
+    let smallest = probe;
+
+    // Step 2: adaptive resolution downscale while preserving PREFERRED_MIN_Q
+    let scale = 1;
+    let lastSize = probe.minSample.size;
+    for (let round = 0; round < 7 && scale > minScale; round++) {
+      const ratio = Math.sqrt(limit / Math.max(1, lastSize));
+      const factor = clamp(ratio * 0.96, 0.25, 0.9);
+      const nextScale = Math.max(minScale, scale * factor);
+      if (nextScale >= scale - 0.01) break;
+      scale = nextScale;
+
+      probe = await tryScale(scale, PREFERRED_MIN_Q, MAX_Q, 8);
+      if (probe.best.size < smallest.best.size) smallest = probe;
+      if (probe.fits) {
+        return {
+          keptOriginal: false,
+          fits: true,
+          overTarget: false,
+          width: probe.width,
+          height: probe.height,
+          scale: probe.scale,
+          quality: probe.quality,
+          size: probe.best.size,
+          result: probe.best,
+          attempts
+        };
+      }
+      lastSize = probe.minSample.size;
+    }
+
+    // Step 3: last resort — keep trying lower quality down to HARD_MIN_Q
+    const hardProbe = await tryScale(scale, HARD_MIN_Q, PREFERRED_MIN_Q, 7);
+    if (hardProbe.best.size < smallest.best.size) smallest = hardProbe;
+    if (hardProbe.fits) {
+      return {
+        keptOriginal: false,
+        fits: true,
+        overTarget: false,
+        width: hardProbe.width,
+        height: hardProbe.height,
+        scale: hardProbe.scale,
+        quality: hardProbe.quality,
+        size: hardProbe.best.size,
+        result: hardProbe.best,
+        attempts
+      };
+    }
+
+    // Step 4: ultra-tiny fallback (shrink to 32px edge at Q=0.12 if still over limit)
+    if (maxEdge > 32) {
+      const tinyScale = 32 / maxEdge;
+      const tinyProbe = await tryScale(tinyScale, 0.10, 0.30, 5);
+      if (tinyProbe.best.size < smallest.best.size) smallest = tinyProbe;
+      if (tinyProbe.fits) {
+        return {
+          keptOriginal: false,
+          fits: true,
+          overTarget: false,
+          width: tinyProbe.width,
+          height: tinyProbe.height,
+          scale: tinyProbe.scale,
+          quality: tinyProbe.quality,
+          size: tinyProbe.best.size,
+          result: tinyProbe.best,
+          attempts
+        };
+      }
+    }
+
+    return {
+      keptOriginal: false,
+      fits: false,
+      overTarget: true,
+      width: smallest.width,
+      height: smallest.height,
+      scale: smallest.scale,
+      quality: smallest.quality,
+      size: smallest.best.size,
+      result: smallest.best,
+      attempts
+    };
+  }
+
+  // Browser canvas helper: test whether canvas.toBlob honors image/webp
+  function detectWebpSupport() {
+    if (typeof document === 'undefined') return false;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 4;
+      canvas.height = 4;
+      const dataUrl = canvas.toDataURL('image/webp');
+      return typeof dataUrl === 'string' && dataUrl.startsWith('data:image/webp');
+    } catch {
+      return false;
+    }
+  }
+
+  function canvasToBlob(canvas, mime, quality) {
+    return new Promise((resolve, reject) => {
+      if (typeof canvas.toBlob !== 'function') {
+        reject(new Error('canvas.toBlob unavailable'));
+        return;
+      }
+      canvas.toBlob(blob => {
+        if (!blob) reject(new Error('Encoding failed'));
+        else resolve(blob);
+      }, mime, quality);
+    });
+  }
+
+  async function decodeImage(blob) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+        return {
+          source: bitmap,
+          width: bitmap.width,
+          height: bitmap.height,
+          dispose() {
+            try { bitmap.close(); } catch {}
+          }
+        };
+      } catch {
+        // Fallback to HTMLImageElement below
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Invalid image'));
+        el.setAttribute('src', url);
+      });
+      return {
+        source: img,
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        dispose() {
+          URL.revokeObjectURL(url);
+        }
+      };
+    } catch (err) {
+      URL.revokeObjectURL(url);
+      throw err;
+    }
+  }
+
+  async function compressImageBlob(fileBlob, options = {}) {
+    const targetKb = sanitizeTargetKb(options.targetKb ?? 200);
+    const unit = normalizeUnit(options.unit ?? 1000);
+    const maxBytes = targetBytesFor(targetKb, unit);
+    const requestedMime = options.mime === 'image/webp' ? 'image/webp' : 'image/jpeg';
+    const webpOk = requestedMime === 'image/webp' ? (options.webpSupported ?? detectWebpSupport()) : false;
+    const outputMime = requestedMime === 'image/webp' && !webpOk ? 'image/jpeg' : requestedMime;
+    const bgHex = /^#[0-9a-fA-F]{6}$/.test(options.background || '') ? options.background : '#ffffff';
+    const isCanceled = typeof options.isCanceled === 'function' ? options.isCanceled : () => false;
+
+    const decoded = await decodeImage(fileBlob);
+    const origW = decoded.width;
+    const origH = decoded.height;
+    const origMime = String(fileBlob.type || '').toLowerCase();
+    const sameFormat = origMime === outputMime || (outputMime === 'image/jpeg' && origMime === 'image/jpg');
+
+    const canvasCache = new Map();
+    const drawAt = (w, h) => {
+      const key = `${w}x${h}`;
+      if (canvasCache.has(key)) return canvasCache.get(key);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { alpha: outputMime === 'image/webp' });
+      if (!ctx) throw new Error('Canvas 2D unavailable');
+      if (outputMime === 'image/jpeg') {
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(decoded.source, 0, 0, w, h);
+      canvasCache.set(key, canvas);
+      return canvas;
+    };
+
+    try {
+      const outcome = await fitToTargetBytes({
+        width: origW,
+        height: origH,
+        maxBytes,
+        originalBytes: fileBlob.size,
+        originalFitsSameFormat: sameFormat && fileBlob.size <= maxBytes,
+        encodeAt: async (w, h, q) => {
+          if (isCanceled()) throw new Error('CANCELED');
+          const canvas = drawAt(w, h);
+          const blob = await canvasToBlob(canvas, outputMime, q);
+          return { size: blob.size, blob };
+        }
+      });
+
+      const finalBlob = outcome.keptOriginal ? fileBlob : outcome.result.blob;
+      return {
+        blob: finalBlob,
+        mime: outputMime,
+        fellBackFromWebp: requestedMime === 'image/webp' && outputMime !== 'image/webp',
+        keptOriginal: outcome.keptOriginal,
+        fits: outcome.fits,
+        overTarget: outcome.overTarget,
+        origWidth: origW,
+        origHeight: origH,
+        width: outcome.width,
+        height: outcome.height,
+        quality: outcome.quality,
+        origBytes: fileBlob.size,
+        outBytes: finalBlob.size,
+        maxBytes,
+        attempts: outcome.attempts
+      };
+    } finally {
+      decoded.dispose();
+      canvasCache.clear();
+    }
+  }
+
+  // Deterministic pseudo-random helper for rich textured local sample image (zero network).
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Create a realistic, high-detail 1600x1066 sample photo/card canvas completely offline
+  // (~900 KB - 1.4 MB PNG so users immediately see compression to <= 200 KB in action).
+  async function generateSampleFile() {
+    const w = 1600;
+    const h = 1066;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+
+    // Warm coastal mountain dusk sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+    sky.addColorStop(0, '#1f3642');
+    sky.addColorStop(0.38, '#3f6372');
+    sky.addColorStop(0.72, '#9ab2b3');
+    sky.addColorStop(1, '#ecd9bd');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle soft sun halo
+    const sunGrad = ctx.createRadialGradient(w * 0.72, h * 0.44, 18, w * 0.72, h * 0.44, 290);
+    sunGrad.addColorStop(0, '#fff9eb');
+    sunGrad.addColorStop(0.22, 'rgba(255, 240, 204, 0.78)');
+    sunGrad.addColorStop(0.6, 'rgba(244, 205, 160, 0.2)');
+    sunGrad.addColorStop(1, 'rgba(244, 205, 160, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Layered ridges
+    const rand = mulberry32(20261226);
+    const ridges = [
+      { base: 0.56, amp: 110, color: '#536e73', freq: 2.3 },
+      { base: 0.65, amp: 88, color: '#395553', freq: 3.1 },
+      { base: 0.75, amp: 58, color: '#263d37', freq: 4.0 }
+    ];
+    for (const r of ridges) {
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      const p1 = rand() * Math.PI * 2;
+      const p2 = rand() * Math.PI * 2;
+      for (let x = 0; x <= w; x += 8) {
+        const nx = x / w;
+        const ridgeY = h * r.base
+          - Math.sin(nx * Math.PI * r.freq + p1) * r.amp * 0.65
+          - Math.cos(nx * Math.PI * (r.freq * 2.1) + p2) * r.amp * 0.28
+          - Math.sin(nx * Math.PI * 11 + p1) * 11;
+        ctx.lineTo(x, ridgeY);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = r.color;
+      ctx.fill();
+    }
+
+    // Water reflection band
+    const sea = ctx.createLinearGradient(0, h * 0.77, 0, h);
+    sea.addColorStop(0, '#3a555a');
+    sea.addColorStop(0.5, '#25393e');
+    sea.addColorStop(1, '#162427');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, h * 0.77, w, h * 0.23);
+
+    // Fine water highlights & foliage grain to test real texture compression
+    for (let i = 0; i < 420; i++) {
+      const rx = rand() * w;
+      const ry = h * 0.78 + rand() * (h * 0.21);
+      const rw = 14 + rand() * 85;
+      ctx.fillStyle = `rgba(255, 240, 210, ${(0.04 + rand() * 0.14).toFixed(3)})`;
+      ctx.fillRect(rx, ry, rw, 1.5 + rand() * 2);
+    }
+
+    // Crisp calibration card overlay (tests text & hairline sharpness under compression)
+    const cw = 430;
+    const ch = 152;
+    const cx = 68;
+    const cy = 68;
+    ctx.fillStyle = 'rgba(245, 243, 236, 0.92)';
+    ctx.fillRect(cx, cy, cw, ch);
+    ctx.strokeStyle = '#345747';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx + 1, cy + 1, cw - 2, ch - 2);
+    ctx.fillStyle = '#24332a';
+    ctx.font = '600 30px system-ui, sans-serif';
+    ctx.fillText('SAMPLE PHOTO 01', cx + 26, cy + 52);
+    ctx.font = '400 18px ui-monospace, monospace';
+    ctx.fillStyle = '#3b4e43';
+    ctx.fillText('1600 x 1066 px  ·  LOCAL TEST', cx + 26, cy + 88);
+    ctx.fillText('Fine text & tonal gradient check', cx + 26, cy + 118);
+
+    // Subtle film micro-grain so lossless PNG starts realistically large (~800KB-1.5MB)
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const px = imgData.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const grain = Math.round((rand() - 0.5) * 14);
+      px[i] = clamp(px[i] + grain, 0, 255);
+      px[i + 1] = clamp(px[i + 1] + grain, 0, 255);
+      px[i + 2] = clamp(px[i + 2] + grain, 0, 255);
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    const blob = await canvasToBlob(canvas, 'image/png', 1);
+    return {
+      blob,
+      name: 'sample-coastal-card.png',
+      width: w,
+      height: h
+    };
+  }
+
+  return {
+    MIN_TARGET_KB,
+    MAX_TARGET_KB,
+    PRESET_KBS,
+    PREFERRED_MIN_Q,
+    HARD_MIN_Q,
+    MAX_Q,
+    sanitizeTargetKb,
+    normalizeUnit,
+    targetBytesFor,
+    formatBytes,
+    formatTargetLabel,
+    formatDeltaPercent,
+    extensionForMime,
+    sanitizeBaseName,
+    buildOutputName,
+    dedupeFileName,
+    searchQuality,
+    fitToTargetBytes,
+    detectWebpSupport,
+    compressImageBlob,
+    generateSampleFile
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = KbFitCore;
+}
+</script>
+<script>
+'use strict';
+
+// Zero-dependency PKZIP STORE builder (method 0) for already-compressed JPEG/WebP files.
+// Includes CRC-32, UTF-8 filenames (general purpose bit 11), Local File Headers,
+// Central Directory Headers, and End of Central Directory record.
+
+const ZipBuilder = (() => {
+  const CRC_TABLE = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    CRC_TABLE[i] = c >>> 0;
+  }
+
+  function crc32Bytes(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function dosDateTime(date = new Date()) {
+    const year = Math.min(2107, Math.max(1980, date.getFullYear()));
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    const hours = date.getHours();
+    const minutes = date.getMinutes();
+    const seconds = Math.floor(date.getSeconds() / 2);
+    const dosTime = (hours << 11) | (minutes << 5) | seconds;
+    const dosDate = ((year - 1980) << 9) | (month << 5) | day;
+    return { dosTime, dosDate };
+  }
+
+  function toUint8(data) {
+    if (data instanceof Uint8Array) return data;
+    if (data instanceof ArrayBuffer) return new Uint8Array(data);
+    return new Uint8Array(0);
+  }
+
+  // entries: Array<{ name: string, data: Uint8Array, date?: Date }>
+  function buildZipBytes(entries) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const entry of entries) {
+      const nameBytes = enc.encode(String(entry.name || 'file'));
+      const data = toUint8(entry.data);
+      const crc = crc32Bytes(data);
+      const { dosTime, dosDate } = dosDateTime(entry.date instanceof Date ? entry.date : new Date());
+      const flags = 0x0800; // UTF-8 filename flag
+
+      // Local File Header (30 bytes + filename)
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);          // version needed to extract (2.0)
+      lv.setUint16(6, flags, true);
+      lv.setUint16(8, 0, true);           // method 0 = STORE
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);          // extra field length
+      localHeader.set(nameBytes, 30);
+
+      localParts.push(localHeader, data);
+
+      // Central Directory Header (46 bytes + filename)
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);          // version made by
+      cv.setUint16(6, 20, true);          // version needed
+      cv.setUint16(8, flags, true);
+      cv.setUint16(10, 0, true);          // method 0 = STORE
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);          // extra length
+      cv.setUint16(32, 0, true);          // comment length
+      cv.setUint16(34, 0, true);          // disk number start
+      cv.setUint16(36, 0, true);          // internal attrs
+      cv.setUint32(38, 0, true);          // external attrs
+      cv.setUint32(42, offset, true);     // local header offset
+      centralHeader.set(nameBytes, 46);
+
+      centralParts.push(centralHeader);
+      offset += localHeader.length + data.length;
+    }
+
+    const centralOffset = offset;
+    let centralSize = 0;
+    for (const part of centralParts) centralSize += part.length;
+
+    // End of Central Directory record (22 bytes)
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, centralOffset, true);
+    ev.setUint16(20, 0, true);
+
+    const totalLen = centralOffset + centralSize + eocd.length;
+    const output = new Uint8Array(totalLen);
+    let pos = 0;
+    for (const part of localParts) { output.set(part, pos); pos += part.length; }
+    for (const part of centralParts) { output.set(part, pos); pos += part.length; }
+    output.set(eocd, pos);
+    return output;
+  }
+
+  async function buildZipBlob(items) {
+    const entries = [];
+    for (const item of items) {
+      const buf = await item.blob.arrayBuffer();
+      entries.push({ name: item.name, data: new Uint8Array(buf), date: item.date });
+    }
+    return new Blob([buildZipBytes(entries)], { type: 'application/zip' });
+  }
+
+  return { crc32Bytes, buildZipBytes, buildZipBlob };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = ZipBuilder;
+}
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'img-kb-fit.language';
+const STORAGE_LANG = 'img-kb-fit.language';
+const STORAGE_PREFS = 'img-kb-fit.prefs';
+const PUBLIC_URL = 'https://peterkuo.github.io/img-kb-fit/';
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
+const fileInput = el('fileInput');
+const dropZone = el('dropZone');
+const workspace = el('workspace');
+const presetGroup = el('presetGroup');
+const targetKbInput = el('targetKb');
+const fmtJpeg = el('fmtJpeg');
+const fmtWebp = el('fmtWebp');
+const limitSummary = el('limitSummary');
+const pickBtn = el('pickBtn');
+const loadSample = el('loadSample');
+const addMoreBtn = el('addMoreBtn');
+const downloadZip = el('downloadZip');
+const clearAll = el('clearAll');
+const batchSummary = el('batchSummary');
+const previewName = el('previewName');
+const zoomToggle = el('zoomToggle');
+const compareFrame = el('compareFrame');
+const compareBefore = el('compareBefore');
+const compareAfter = el('compareAfter');
+const compareBeforeWrap = el('compareBeforeWrap');
+const compareLine = el('compareLine');
+const compareSlider = el('compareSlider');
+const badgeBefore = el('badgeBefore');
+const badgeAfter = el('badgeAfter');
+const mOrig = el('mOrig');
+const mOut = el('mOut');
+const mDim = el('mDim');
+const mQual = el('mQual');
+const queueCount = el('queueCount');
+const itemList = el('itemList');
+const shareTool = el('shareTool');
+const unitSelect = el('unitSelect');
+const bgSelect = el('bgSelect');
+
+const webpSupported = KbFitCore.detectWebpSupport();
+
 let toastTimer = 0;
+let clearArmTimer = 0;
+let clearArmed = false;
+let recompressTimer = 0;
+let batchEpoch = 0;
+let isProcessing = false;
+let nextItemId = 1;
+let selectedId = null;
+let zoomActual = false;
+
+const items = [];
+
+// Safe storage helpers (compatible with tools/history.mjs prefix rewriting).
+function readStorage(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+function removeStorage(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+if (!choice) choice = matchLanguage(readStorage(STORAGE_LANG));
+
+let prefs = { targetKb: 200, mime: 'image/jpeg', unit: 1000, background: '#ffffff' };
+try {
+  const saved = readStorage(STORAGE_PREFS);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (parsed && typeof parsed === 'object') {
+      prefs.targetKb = KbFitCore.sanitizeTargetKb(parsed.targetKb ?? 200);
+      prefs.mime = parsed.mime === 'image/webp' && webpSupported ? 'image/webp' : 'image/jpeg';
+      prefs.unit = KbFitCore.normalizeUnit(parsed.unit ?? 1000);
+      prefs.background = parsed.background === '#141816' ? '#141816' : '#ffffff';
+    }
+  }
+} catch {}
+
+function savePrefs() {
+  try {
+    writeStorage(STORAGE_PREFS, JSON.stringify(prefs));
+  } catch {}
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key, vars) {
+  const lang = currentLang();
+  const dict = messages[lang] || messages.en;
+  let str = dict[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replaceAll('{' + k + '}', String(v));
+    }
+  }
+  return str;
+}
+
 function showToast(message, durationMs = 1800) {
   if (!toast) return;
   clearTimeout(toastTimer);
@@ -737,51 +3389,643 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+
+function hasActiveWork() {
+  return isProcessing || items.length > 0;
+}
+
+function revokeUrl(url) {
+  if (url) {
+    try { URL.revokeObjectURL(url); } catch {}
+  }
+}
+
+function syncVersionLabel() {
+  const verEl = el('version');
+  if (verEl) verEl.textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+}
+
+function updateLimitControls() {
+  targetKbInput.value = String(prefs.targetKb);
+  for (const btn of presetGroup.querySelectorAll('.chip')) {
+    const kb = Number(btn.dataset.kb);
+    btn.classList.toggle('active', kb === prefs.targetKb);
+    btn.setAttribute('aria-pressed', kb === prefs.targetKb ? 'true' : 'false');
+  }
+  fmtJpeg.classList.toggle('active', prefs.mime === 'image/jpeg');
+  fmtJpeg.setAttribute('aria-pressed', prefs.mime === 'image/jpeg' ? 'true' : 'false');
+  fmtWebp.classList.toggle('active', prefs.mime === 'image/webp');
+  fmtWebp.setAttribute('aria-pressed', prefs.mime === 'image/webp' ? 'true' : 'false');
+  if (!webpSupported) {
+    fmtWebp.disabled = true;
+    fmtWebp.title = t('toastWebpFallback');
+  }
+  unitSelect.value = String(prefs.unit);
+  bgSelect.value = prefs.background;
+
+  const limitBytes = KbFitCore.targetBytesFor(prefs.targetKb, prefs.unit);
+  const label = KbFitCore.formatTargetLabel(prefs.targetKb, prefs.unit);
+  limitSummary.textContent = t('limitSummaryTpl', {
+    limit: `${label} (${limitBytes.toLocaleString('en-US')} B)`
+  });
+}
+
+function setCompareSplit(pct) {
+  const v = Math.min(100, Math.max(0, Number(pct) || 50));
+  const isRtl = document.documentElement.dir === 'rtl';
+  compareSlider.value = String(v);
+  if (isRtl) {
+    compareBeforeWrap.style.clipPath = `inset(0 0 0 ${100 - v}%)`;
+    compareLine.style.left = `${100 - v}%`;
+  } else {
+    compareBeforeWrap.style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+    compareLine.style.left = `${v}%`;
+  }
+}
+
+function renderCompare() {
+  const item = items.find(it => it.id === selectedId) || items[0] || null;
+  if (!item) {
+    previewName.textContent = '—';
+    compareBefore.removeAttribute('src');
+    compareAfter.removeAttribute('src');
+    badgeBefore.textContent = '—';
+    badgeAfter.textContent = '—';
+    mOrig.textContent = '—';
+    mOut.textContent = '—';
+    mDim.textContent = '—';
+    mQual.textContent = '—';
+    return;
+  }
+  selectedId = item.id;
+  previewName.textContent = item.outputName || item.name;
+  if (compareBefore.getAttribute('src') !== item.origUrl) {
+    compareBefore.setAttribute('src', item.origUrl);
+  }
+  const afterUrl = item.outUrl || item.origUrl;
+  if (compareAfter.getAttribute('src') !== afterUrl) {
+    compareAfter.setAttribute('src', afterUrl);
+  }
+
+  const origSize = KbFitCore.formatBytes(item.origBytes, prefs.unit);
+  badgeBefore.textContent = `${t('badgeOrig')} · ${origSize}`;
+  mOrig.textContent = origSize;
+
+  if (item.status === 'done' && item.result) {
+    const outSize = KbFitCore.formatBytes(item.result.outBytes, prefs.unit);
+    const delta = KbFitCore.formatDeltaPercent(item.origBytes, item.result.outBytes);
+    const qLabel = item.result.keptOriginal ? t('statusKept') : `Q${Math.round(item.result.quality * 100)}`;
+    badgeAfter.textContent = `${t('badgeOut')} · ${outSize}`;
+    mOut.textContent = `${outSize} (${delta})`;
+    mDim.textContent = `${item.result.width}×${item.result.height}`;
+    mQual.textContent = qLabel;
+  } else if (item.status === 'error') {
+    badgeAfter.textContent = t('statusError');
+    mOut.textContent = t('statusError');
+    mDim.textContent = '—';
+    mQual.textContent = '—';
+  } else {
+    badgeAfter.textContent = t('statusWorking');
+    mOut.textContent = t('statusWorking');
+    mDim.textContent = '—';
+    mQual.textContent = '—';
+  }
+
+  zoomToggle.setAttribute('aria-pressed', zoomActual ? 'true' : 'false');
+  zoomToggle.textContent = zoomActual ? t('zoomFit') : t('zoomActual');
+  compareFrame.classList.toggle('zoom-actual', zoomActual);
+  setCompareSplit(compareSlider.value);
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => revokeUrl(url), 4000);
+}
+
+function makeIconSvg(kind) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  if (kind === 'download') {
+    p.setAttribute('d', 'M12 4v12m0 0l-4-4m4 4l4-4M4 20h16');
+  } else {
+    p.setAttribute('d', 'M6 6l12 12M18 6L6 18');
+  }
+  svg.appendChild(p);
+  return svg;
+}
+
+function renderList() {
+  const hasItems = items.length > 0;
+  dropZone.hidden = hasItems;
+  workspace.hidden = !hasItems;
+  queueCount.textContent = String(items.length);
+
+  const doneItems = items.filter(it => it.status === 'done' && it.result);
+  downloadZip.disabled = doneItems.length === 0 || isProcessing;
+
+  if (hasItems) {
+    const totalOrig = doneItems.reduce((s, it) => s + it.origBytes, 0);
+    const totalOut = doneItems.reduce((s, it) => s + it.result.outBytes, 0);
+    const saved = totalOrig > 0 ? KbFitCore.formatDeltaPercent(totalOrig, totalOut) : '0%';
+    batchSummary.textContent = t('batchSummaryTpl', {
+      done: doneItems.length,
+      total: items.length,
+      saved
+    });
+  } else {
+    batchSummary.textContent = '';
+  }
+
+  itemList.textContent = '';
+  for (const item of items) {
+    const li = document.createElement('li');
+    li.className = 'item-row' + (item.id === selectedId ? ' selected' : '');
+    li.tabIndex = 0;
+    li.onclick = () => {
+      selectedId = item.id;
+      renderList();
+      renderCompare();
+    };
+    li.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectedId = item.id;
+        renderList();
+        renderCompare();
+      }
+    };
+
+    const thumb = document.createElement('img');
+    thumb.className = 'item-thumb';
+    thumb.alt = '';
+    thumb.setAttribute('src', item.outUrl || item.origUrl);
+
+    const info = document.createElement('div');
+    info.className = 'item-info';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'item-name';
+    nameEl.dir = 'auto';
+    nameEl.textContent = item.outputName || item.name;
+
+    const stats = document.createElement('div');
+    stats.className = 'item-stats';
+
+    const origTxt = KbFitCore.formatBytes(item.origBytes, prefs.unit);
+    if (item.status === 'done' && item.result) {
+      const outTxt = KbFitCore.formatBytes(item.result.outBytes, prefs.unit);
+      const delta = KbFitCore.formatDeltaPercent(item.origBytes, item.result.outBytes);
+      const span = document.createElement('span');
+      span.dir = 'ltr';
+      span.textContent = `${origTxt} → ${outTxt} (${delta})`;
+      stats.appendChild(span);
+
+      const pill = document.createElement('span');
+      if (item.result.overTarget) {
+        pill.className = 'pill pill-warn';
+        pill.textContent = t('statusOver');
+      } else if (item.result.keptOriginal) {
+        pill.className = 'pill pill-ok';
+        pill.textContent = t('statusKept');
+      } else {
+        pill.className = 'pill pill-ok';
+        pill.textContent = t('statusFit');
+      }
+      stats.appendChild(pill);
+    } else if (item.status === 'error') {
+      const pill = document.createElement('span');
+      pill.className = 'pill pill-warn';
+      pill.textContent = t('statusError');
+      stats.appendChild(pill);
+    } else {
+      const pill = document.createElement('span');
+      pill.className = 'pill pill-busy';
+      pill.textContent = t('statusWorking');
+      stats.appendChild(pill);
+    }
+
+    info.appendChild(nameEl);
+    info.appendChild(stats);
+
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
+
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'item-btn item-btn-dl';
+    dlBtn.setAttribute('aria-label', `${t('downloadOne')} ${item.outputName || item.name}`);
+    dlBtn.disabled = item.status !== 'done' || !item.result;
+    dlBtn.appendChild(makeIconSvg('download'));
+    dlBtn.onclick = e => {
+      e.stopPropagation();
+      if (item.result?.blob) triggerDownload(item.result.blob, item.outputName);
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'item-btn item-btn-del';
+    delBtn.setAttribute('aria-label', `${t('removeOne')} ${item.name}`);
+    delBtn.appendChild(makeIconSvg('remove'));
+    delBtn.onclick = e => {
+      e.stopPropagation();
+      removeItem(item.id);
+    };
+
+    actions.appendChild(dlBtn);
+    actions.appendChild(delBtn);
+
+    li.appendChild(thumb);
+    li.appendChild(info);
+    li.appendChild(actions);
+    itemList.appendChild(li);
+  }
+}
+
+function removeItem(id) {
+  const idx = items.findIndex(it => it.id === id);
+  if (idx === -1) return;
+  const [removed] = items.splice(idx, 1);
+  revokeUrl(removed.origUrl);
+  revokeUrl(removed.outUrl);
+  if (selectedId === id) {
+    selectedId = items[Math.max(0, idx - 1)]?.id ?? null;
+  }
+  renderList();
+  renderCompare();
+}
+
+function resetClearArm() {
+  clearArmed = false;
+  clearTimeout(clearArmTimer);
+  clearAll.textContent = t('clearAll');
+}
+
+function clearAllItems() {
+  batchEpoch++;
+  isProcessing = false;
+  for (const it of items) {
+    revokeUrl(it.origUrl);
+    revokeUrl(it.outUrl);
+  }
+  items.length = 0;
+  selectedId = null;
+  zoomActual = false;
+  resetClearArm();
+  renderList();
+  renderCompare();
+  showToast(t('toastCleared'));
+}
+
+async function processBatch(targetItems) {
+  const epoch = ++batchEpoch;
+  isProcessing = true;
+  let notifiedFallback = false;
+  for (const it of targetItems) {
+    it.status = 'working';
+    it.outputName = KbFitCore.buildOutputName(it.name, prefs.targetKb, prefs.mime, prefs.unit);
+  }
+  renderList();
+  renderCompare();
+
+  for (const it of targetItems) {
+    if (epoch !== batchEpoch) return;
+    if (!items.includes(it)) continue;
+    try {
+      const result = await KbFitCore.compressImageBlob(it.file, {
+        targetKb: prefs.targetKb,
+        mime: prefs.mime,
+        unit: prefs.unit,
+        background: prefs.background,
+        webpSupported,
+        isCanceled: () => epoch !== batchEpoch
+      });
+      if (epoch !== batchEpoch) return;
+      if (!items.includes(it)) continue;
+      if (result.fellBackFromWebp && !notifiedFallback) {
+        notifiedFallback = true;
+        showToast(t('toastWebpFallback'), 2600);
+      }
+      revokeUrl(it.outUrl);
+      it.result = result;
+      it.outUrl = URL.createObjectURL(result.blob);
+      it.outputName = KbFitCore.buildOutputName(it.name, prefs.targetKb, result.mime, prefs.unit);
+      it.status = 'done';
+    } catch (err) {
+      if (epoch !== batchEpoch || err?.message === 'CANCELED') return;
+      it.status = 'error';
+      it.result = null;
+    }
+    renderList();
+    renderCompare();
+  }
+
+  if (epoch === batchEpoch) {
+    isProcessing = false;
+    renderList();
+    renderCompare();
+  }
+}
+
+function scheduleRecompress() {
+  clearTimeout(recompressTimer);
+  if (!items.length) return;
+  recompressTimer = setTimeout(() => processBatch([...items]), 180);
+}
+
+function addImageFiles(fileList) {
+  const added = [];
+  for (const f of Array.from(fileList || [])) {
+    if (!f || typeof f.size !== 'number') continue;
+    const isImage = /^image\//i.test(f.type || '') || /\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || '');
+    if (!isImage) continue;
+    const item = {
+      id: nextItemId++,
+      name: f.name || `image-${nextItemId}.png`,
+      file: f,
+      origBytes: f.size,
+      origUrl: URL.createObjectURL(f),
+      outUrl: '',
+      outputName: KbFitCore.buildOutputName(f.name || 'image', prefs.targetKb, prefs.mime, prefs.unit),
+      result: null,
+      status: 'working'
+    };
+    items.push(item);
+    added.push(item);
+  }
+  if (!added.length) {
+    showToast(t('toastNoImages'));
+    return;
+  }
+  if (!selectedId) selectedId = added[0].id;
+  else selectedId = added[added.length - 1].id;
+  renderList();
+  renderCompare();
+  processBatch([...items]);
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const dict = messages[code];
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-  language.options[0].textContent = t.auto;
+  document.title = dict.appTitle;
+  language.options[0].textContent = dict.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', dict[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (dict[key] !== undefined) node.textContent = dict[key];
+  }
   const fb = el('feedback');
   if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
     const params = new URLSearchParams({ app: 'img-kb-fit', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  if (clearArmed) clearAll.textContent = t('toastConfirmClear');
+  updateLimitControls();
+  renderList();
+  renderCompare();
 }
+
+// Language setup
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
 language.onchange = () => {
   choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
+  if (choice) writeStorage(STORAGE_LANG, choice);
+  else removeStorage(STORAGE_LANG);
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+// Controls wiring
+presetGroup.addEventListener('click', e => {
+  const btn = e.target.closest('[data-kb]');
+  if (!btn) return;
+  prefs.targetKb = KbFitCore.sanitizeTargetKb(btn.dataset.kb);
+  savePrefs();
+  updateLimitControls();
+  scheduleRecompress();
+});
+
+targetKbInput.addEventListener('change', () => {
+  prefs.targetKb = KbFitCore.sanitizeTargetKb(targetKbInput.value);
+  savePrefs();
+  updateLimitControls();
+  scheduleRecompress();
+});
+
+targetKbInput.addEventListener('input', () => {
+  const val = Number(targetKbInput.value);
+  if (Number.isFinite(val) && val >= KbFitCore.MIN_TARGET_KB && val <= KbFitCore.MAX_TARGET_KB) {
+    prefs.targetKb = Math.round(val);
+    savePrefs();
+    for (const btn of presetGroup.querySelectorAll('.chip')) {
+      const kb = Number(btn.dataset.kb);
+      btn.classList.toggle('active', kb === prefs.targetKb);
+      btn.setAttribute('aria-pressed', kb === prefs.targetKb ? 'true' : 'false');
+    }
+    const limitBytes = KbFitCore.targetBytesFor(prefs.targetKb, prefs.unit);
+    limitSummary.textContent = t('limitSummaryTpl', {
+      limit: `${KbFitCore.formatTargetLabel(prefs.targetKb, prefs.unit)} (${limitBytes.toLocaleString('en-US')} B)`
+    });
+    scheduleRecompress();
+  }
+});
+
+function setFormat(mime) {
+  if (mime === 'image/webp' && !webpSupported) {
+    showToast(t('toastWebpFallback'), 2600);
+    return;
+  }
+  if (prefs.mime === mime) return;
+  prefs.mime = mime;
+  savePrefs();
+  updateLimitControls();
+  scheduleRecompress();
+}
+fmtJpeg.onclick = () => setFormat('image/jpeg');
+fmtWebp.onclick = () => setFormat('image/webp');
+
+unitSelect.onchange = () => {
+  prefs.unit = KbFitCore.normalizeUnit(unitSelect.value);
+  savePrefs();
+  updateLimitControls();
+  renderList();
+  renderCompare();
+  scheduleRecompress();
+};
+
+bgSelect.onchange = () => {
+  prefs.background = bgSelect.value === '#141816' ? '#141816' : '#ffffff';
+  savePrefs();
+  if (prefs.mime === 'image/jpeg') scheduleRecompress();
+};
+
+// File input, drop zone & paste
+pickBtn.onclick = e => {
+  e.stopPropagation();
+  fileInput.click();
+};
+addMoreBtn.onclick = () => fileInput.click();
+dropZone.onclick = () => fileInput.click();
+dropZone.onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    fileInput.click();
+  }
+};
+fileInput.onchange = () => {
+  if (fileInput.files?.length) addImageFiles(fileInput.files);
+  fileInput.value = '';
+};
+
+let dragDepth = 0;
+window.addEventListener('dragenter', e => {
+  e.preventDefault();
+  dragDepth++;
+  document.body.classList.add('drag-over');
+  dropZone.classList.add('drag-over');
+});
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('dragleave', e => {
+  e.preventDefault();
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) {
+    document.body.classList.remove('drag-over');
+    dropZone.classList.remove('drag-over');
+  }
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove('drag-over');
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer?.files?.length) addImageFiles(e.dataTransfer.files);
+});
+
+window.addEventListener('paste', e => {
+  const files = [];
+  for (const item of Array.from(e.clipboardData?.items || [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const f = item.getAsFile();
+      if (f) files.push(f);
+    }
+  }
+  if (files.length) {
+    e.preventDefault();
+    addImageFiles(files);
+  }
+});
+
+// Sample image generator (100% offline)
+loadSample.onclick = async e => {
+  e.stopPropagation();
+  if (loadSample.disabled) return;
+  loadSample.disabled = true;
+  try {
+    const sample = await KbFitCore.generateSampleFile();
+    const file = typeof File === 'function'
+      ? new File([sample.blob], sample.name, { type: 'image/png' })
+      : Object.assign(sample.blob, { name: sample.name });
+    addImageFiles([file]);
+    showToast(t('toastSampleReady'));
+  } catch {
+    showToast(t('statusError'));
+  } finally {
+    loadSample.disabled = false;
+  }
+};
+
+// Comparator slider & zoom
+compareSlider.addEventListener('input', () => setCompareSplit(compareSlider.value));
+zoomToggle.onclick = () => {
+  zoomActual = !zoomActual;
+  renderCompare();
+};
+
+// Download ZIP
+downloadZip.onclick = async () => {
+  const ready = items.filter(it => it.status === 'done' && it.result?.blob);
+  if (!ready.length) return;
+  downloadZip.disabled = true;
+  try {
+    const used = new Set();
+    const entries = ready.map(it => ({
+      name: KbFitCore.dedupeFileName(it.outputName, used),
+      blob: it.result.blob,
+      date: new Date()
+    }));
+    const zipBlob = await ZipBuilder.buildZipBlob(entries);
+    const label = KbFitCore.formatTargetLabel(prefs.targetKb, prefs.unit).replace(/\s+/g, '').toLowerCase();
+    triggerDownload(zipBlob, `img-kb-fit-${label}.zip`);
+    showToast(t('toastZipDone'));
+  } finally {
+    downloadZip.disabled = items.filter(it => it.status === 'done' && it.result).length === 0 || isProcessing;
+  }
+};
+
+// Two-tap safe clear
+clearAll.onclick = () => {
+  if (!items.length) return;
+  if (!clearArmed) {
+    clearArmed = true;
+    clearAll.textContent = t('toastConfirmClear');
+    showToast(t('toastConfirmClear'));
+    clearTimeout(clearArmTimer);
+    clearArmTimer = setTimeout(resetClearArm, 3200);
+    return;
+  }
+  clearAllItems();
+};
+
+// Help & R053 share link (inside Help dialog)
+el('help').onclick = () => dialog.showModal();
+shareTool.onclick = async () => {
+  const shareUrl = PUBLIC_URL;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t('appTitle'), url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast(t('toastCopied'));
+      return;
+    } catch {}
+  }
+  showToast(t('toastShareFailed'), 2400);
+};
+
+// Init
+syncVersionLabel();
+translate();
+setCompareSplit(50);
 </script>
 </body>
 </html>

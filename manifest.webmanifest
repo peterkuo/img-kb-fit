@@ -1,7 +1,8 @@
 {
-  "name": "img-kb-fit",
-  "short_name": "img-kb-fit",
+  "name": "Image KB Fit",
+  "short_name": "Image KB Fit",
   "lang": "en",
+  "description": "Compress images locally to fit an exact KB or MB upload limit with best possible quality.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

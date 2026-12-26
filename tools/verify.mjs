@@ -155,7 +155,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasActiveWork:() => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -344,4 +344,97 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('KbFitCore formatting, target bounds, safe filenames and deduplication', () => {
+  const core = createRequire(import.meta.url)('../compress.js');
+  assert.equal(core.sanitizeTargetKb(1), 5);
+  assert.equal(core.sanitizeTargetKb(99999), 20480);
+  assert.equal(core.sanitizeTargetKb('bad'), 200);
+  assert.equal(core.targetBytesFor(200, 1000), 200000);
+  assert.equal(core.targetBytesFor(200, 1024), 204800);
+  assert.equal(core.formatBytes(512, 1000), '512 B');
+  assert.equal(core.formatBytes(200000, 1000), '200.0 KB');
+  assert.equal(core.formatBytes(1048576, 1024), '1.00 MB');
+  assert.equal(core.formatDeltaPercent(1000, 250), '-75%');
+  assert.equal(core.buildOutputName('ID Card: front/back.png', 200, 'image/jpeg', 1000), 'ID-Card_-front_back-200kb.jpg');
+  assert.equal(core.buildOutputName('photo.jpg', 1024, 'image/webp', 1024), 'photo-1mb.webp');
+  const used = new Set();
+  assert.equal(core.dedupeFileName('a-200kb.jpg', used), 'a-200kb.jpg');
+  assert.equal(core.dedupeFileName('a-200kb.jpg', used), 'a-200kb-2.jpg');
+  assert.equal(core.dedupeFileName('a-200kb.jpg', used), 'a-200kb-3.jpg');
+});
+
+test('KbFitCore binary search quality and adaptive scaling strictly fit target', async () => {
+  const core = createRequire(import.meta.url)('../compress.js');
+  // Synthetic encoder: size proportional to pixels * quality^1.6 + small header
+  const encodeAt = async (w, h, q) => ({ size: Math.round(600 + w * h * 0.25 * Math.pow(q, 1.6)) });
+
+  // Case 1: full resolution fits by lowering quality only
+  const r1 = await core.fitToTargetBytes({ width: 1000, height: 800, maxBytes: 120000, encodeAt });
+  assert.equal(r1.fits, true);
+  assert.equal(r1.width, 1000);
+  assert.equal(r1.height, 800);
+  assert.ok(r1.size <= 120000, `expected <= 120000, got ${r1.size}`);
+  assert.ok(r1.size >= 100000, `expected close to limit, got ${r1.size}`);
+
+  // Case 2: huge image requires adaptive downscaling while preserving good quality
+  const r2 = await core.fitToTargetBytes({ width: 4000, height: 3000, maxBytes: 200000, encodeAt });
+  assert.equal(r2.fits, true);
+  assert.ok(r2.width < 4000 && r2.height < 3000);
+  assert.ok(r2.size <= 200000, `expected <= 200000, got ${r2.size}`);
+  assert.ok(r2.quality >= 0.42, `expected preferred quality floor, got ${r2.quality}`);
+
+  // Case 3: impossible tiny target honestly reports overTarget without looping
+  const r3 = await core.fitToTargetBytes({
+    width: 1000,
+    height: 1000,
+    maxBytes: 1024,
+    encodeAt: async () => ({ size: 8000 })
+  });
+  assert.equal(r3.fits, false);
+  assert.equal(r3.overTarget, true);
+  assert.equal(r3.size, 8000);
+});
+
+test('KbFitCore keeps original file when same format already fits target', async () => {
+  const core = createRequire(import.meta.url)('../compress.js');
+  let called = 0;
+  const res = await core.fitToTargetBytes({
+    width: 800,
+    height: 600,
+    maxBytes: 200000,
+    originalBytes: 145000,
+    originalFitsSameFormat: true,
+    encodeAt: async () => { called++; return { size: 1000 }; }
+  });
+  assert.equal(called, 0);
+  assert.equal(res.keptOriginal, true);
+  assert.equal(res.fits, true);
+  assert.equal(res.size, 145000);
+});
+
+test('ZipBuilder emits valid PKZIP STORE archive with CRC32 and UTF-8 filenames', () => {
+  const zip = createRequire(import.meta.url)('../zip.js');
+  const payloadA = new TextEncoder().encode('hello-image-bytes-A');
+  const payloadB = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x01, 0x02, 0x03, 0xff, 0xd9]);
+  const bytes = zip.buildZipBytes([
+    { name: '證件正面-200kb.jpg', data: payloadA, date: new Date('2026-12-26T12:00:00Z') },
+    { name: 'photo-200kb.jpg', data: payloadB, date: new Date('2026-12-26T12:00:00Z') }
+  ]);
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Local file header signature
+  assert.equal(dv.getUint32(0, true), 0x04034b50);
+  // EOCD signature at end (22 bytes)
+  const eocdOff = bytes.length - 22;
+  assert.equal(dv.getUint32(eocdOff, true), 0x06054b50);
+  assert.equal(dv.getUint16(eocdOff + 8, true), 2);
+  assert.equal(dv.getUint16(eocdOff + 10, true), 2);
+  // Verify Central Directory CRC32 matches payloadA and UTF-8 flag bit 11 is set
+  const cdOff = dv.getUint32(eocdOff + 16, true);
+  assert.equal(dv.getUint32(cdOff, true), 0x02014b50);
+  assert.equal(dv.getUint16(cdOff + 8, true) & 0x0800, 0x0800);
+  assert.equal(dv.getUint32(cdOff + 16, true), zip.crc32Bytes(payloadA));
+  assert.equal(dv.getUint32(cdOff + 20, true), payloadA.length);
+  assert.equal(dv.getUint32(cdOff + 24, true), payloadA.length);
 });
