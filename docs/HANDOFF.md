@@ -78,3 +78,11 @@ node tools/stability-smoke.mjs img-kb-fit --wait 180
 - 極端小容量（例如對高噪點大圖要求 `5 KB`）在縮至 `32px` 且 `Q=0.10` 後仍可能略超過上限，介面會誠實顯示「已達最小」。
 - HEIC/AVIF 輸入解碼取決於使用者瀏覽器內建解碼器；WebP 匯出若瀏覽器不支援會自動降級 JPEG 並提示。
 - 下一步：由常駐窗口「**GH 發布員**」接手建立 `peterkuo/img-kb-fit`、推送 `main`、啟用 Pages、核對線上版本與投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T16:50:36.636Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/img-kb-fit（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/img-kb-fit/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs img-kb-fit --sync --queue` 投遞至 `webApps` 待合批收錄。
